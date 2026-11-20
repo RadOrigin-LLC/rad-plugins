@@ -6,6 +6,8 @@ allowed-tools: Read Glob Grep Bash Write Edit AskUserQuestion
 
 # Wrapup
 
+Resolve `<plugin-root>` as two directories above this skill directory and `<repo-root>` as the target repository's absolute path. Keep the shell in the target repository. Replace the quoted placeholders below with those absolute paths before running Python.
+
 Leave enough evidence for a new session to continue without guesswork.
 
 ## Hard rules
@@ -22,7 +24,7 @@ Leave enough evidence for a new session to continue without guesswork.
 Run the read-only snapshot in one batch:
 
 ```powershell
-python ../../scripts/repo-snapshot.py . --json
+python "<plugin-root>/scripts/repo-snapshot.py" "<repo-root>" --json
 ```
 
 Use the conversation only for validation output that ran during this session. If no proof exists, write `Not recorded this session.`

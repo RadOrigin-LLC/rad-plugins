@@ -35,6 +35,10 @@ protected paths, high-confidence secret patterns, unexpected generated output, o
 unreviewed contract changes, unapproved commands, failed validation commands, and missing validation
 declarations unless `validation.allow_empty` is explicitly true.
 
+It also reports `risk`: `low` for docs-only changes, `high` when a path matches a built-in
+sensitive pattern (CI workflows, auth, billing, migrations, installers, deploy files) or
+`shipping.high_risk_paths`, and `normal` otherwise. Ship uses it to pick review depth.
+
 ```bash
 python pre_ship.py <project-dir> --run-validation --json
 ```

@@ -6,6 +6,8 @@ allowed-tools: Read Glob Grep Bash
 
 # Startup — orient, fast and read-only
 
+Resolve `<plugin-root>` as two directories above this skill directory and `<repo-root>` as the target repository's absolute path. Keep the shell in the target repository. Replace the quoted placeholders below with those absolute paths before running Python.
+
 Get oriented at the top of a session. **Read-only and
 lean** — read the docs and git state, report trust, state the next task, stop. This
 is not onboarding (`repo-init` / `adopt`) and not an audit (`repo-align`).
@@ -27,7 +29,7 @@ is not onboarding (`repo-init` / `adopt`) and not an audit (`repo-align`).
    `python3` elsewhere):
 
    ```bash
-   python3 ../../scripts/repo-snapshot.py . --json
+   python3 "<plugin-root>/scripts/repo-snapshot.py" "<repo-root>" --json
    ```
 
    (If Python is unavailable, compute commits-behind by hand with

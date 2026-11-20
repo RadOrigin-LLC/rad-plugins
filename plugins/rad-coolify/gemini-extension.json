@@ -1,7 +1,7 @@
 {
   "name": "rad-coolify",
-  "version": "2.1.4",
-  "description": "Guidance and local checks for self-hosted Coolify v4. Optional live actions need client-specific MCP setup and cannot guarantee a successful deployment.",
+  "version": "2.1.5",
+  "description": "Guidance and local checks for self-hosted Coolify v4. Live actions use an installed CLI or configured MCP and cannot guarantee a successful deployment.",
   "mcpServers": {
     "coolify": {
       "command": "npx",

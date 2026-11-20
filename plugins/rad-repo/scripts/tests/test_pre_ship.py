@@ -248,4 +248,23 @@ assert code == 0, rendered
 assert validation_secret not in rendered, rendered
 assert "validation output redacted" in rendered, rendered
 
+code, report = scan({"README.md": "docs\n", "docs/auth.md": "docs about auth\n"})
+assert report["risk"] == "low", report
+
+code, report = scan({"src/app.py": "print('ok')\n"})
+assert report["risk"] == "normal", report
+
+code, report = scan({"README.md": "docs\n", ".github/workflows/ci.yml": "on: push\n"})
+assert report["risk"] == "high", report
+
+code, report = scan(
+    {"docs/pricing.md": "docs\n"},
+    {"shipping": {"high_risk_paths": ["docs/pricing*"]}},
+    ["--allow-contract-change"],
+)
+assert report["risk"] == "high", report
+
+code, report = scan({"src/app.py": "x\n"}, {"shipping": {"high_risk_paths": "src"}}, ["--allow-contract-change"])
+assert code == 1 and report["findings"][0]["kind"] == "gate_error", report
+
 print("pre-ship regression tests passed")

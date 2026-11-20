@@ -15,8 +15,8 @@ It is for developers who manage self-hosted Coolify installations and want guida
 | `coolify-infrastructure` | Work with multiple servers, build servers, migration, and experimental Swarm support |
 | `coolify-observability` | Configure Sentinel, notifications, log drains, and external monitoring |
 | `coolify-troubleshoot` | Diagnose routing, TLS, container, build, and deployment failures |
-| `coolify-actions` | Use the optional MCP server for live Coolify operations |
-| `coolify-status` | Produce a read-only instance status summary through MCP |
+| `coolify-actions` | Operate Coolify through the installed CLI or configured MCP |
+| `coolify-status` | Produce a read-only instance status summary through CLI or MCP |
 | `coolify-review` | Run four local validators, then review issues that require repository context |
 
 Four Python scripts check Dockerfiles, Compose files, environment handling, and deployment pipelines. They use file rules and heuristics. Their findings require review.
@@ -38,19 +38,38 @@ codex plugin add rad-coolify@radesjardins-codex-skills
 
 If you use a fork or private marketplace, replace `radesjardins-codex-skills` with that marketplace's name.
 
+## CLI access
+
+Use the installed Coolify CLI first. Read `coolify --help` and the relevant subcommand help; different clients use different syntax. If PATH lookup fails, try the installed executable's absolute path before asking for credentials or browser login.
+
+For `coolify-cli 0.1.0`, verify authenticated access with `coolify --timeout 20 projects list`. Use `coolify status` for the read-only overview, `coolify resources` for inventory, and `coolify deployments running` for active deployments. An authorized deployment uses `coolify deploy --uuid <APP_UUID>`. Confirm these commands in the installed help before using them. A successful public health check alone does not prove authentication.
+
+On Windows, load only missing process values from the Windows User environment. Preserve existing process overrides:
+
+```powershell
+if ([string]::IsNullOrWhiteSpace($env:COOLIFY_URL)) {
+  $env:COOLIFY_URL = [Environment]::GetEnvironmentVariable('COOLIFY_URL', 'User')
+}
+if ([string]::IsNullOrWhiteSpace($env:COOLIFY_API_TOKEN)) {
+  $env:COOLIFY_API_TOKEN = [Environment]::GetEnvironmentVariable('COOLIFY_API_TOKEN', 'User')
+}
+```
+
+Never print either value or put the token in command arguments. Report a connection or permission failure before requesting a new token. Keep resource details out of routine connection summaries. CLI operations do not require the bundled MCP server or Node.js.
+
 ## MCP server
 
-The plugin starts [`@radoriginllc/coolify-mcp`](https://www.npmjs.com/package/@radoriginllc/coolify-mcp) 1.1.1 as a local stdio MCP process through `npx`. That package calls the Coolify REST API. It includes read and write tools for applications, deployments, environment variables, databases, services, and other resources.
+The bundled configuration starts [`@radoriginllc/coolify-mcp`](https://www.npmjs.com/package/@radoriginllc/coolify-mcp) 1.1.1 as a local stdio MCP process through `npx`. That package calls the Coolify REST API. It includes read and write tools for applications, deployments, environment variables, databases, services, and other resources. This adapter is optional when the CLI or an existing configured integration covers the task.
 
 This MCP setup is client-specific. Agent Plugins 1.0.0 expands only `${PLUGIN_ROOT}` and `${PLUGIN_DATA}`. It has no portable secret field and leaves other `${...}` text unchanged. The plugin therefore does not put `COOLIFY_URL` or `COOLIFY_API_TOKEN` values in `mcp.json`.
 
-This is separate from [Coolify's built-in `/mcp` endpoint](https://coolify.io/docs/integrations/mcp). Coolify currently documents its built-in endpoint as read-only. RAD Coolify does not configure that endpoint.
+This is separate from [Coolify's built-in `/mcp` endpoint](https://coolify.io/docs/mcp/what-is-mcp). Current native MCP supports reads and permitted writes, including [deployment and lifecycle operations](https://coolify.io/docs/mcp/capabilities/deployments). It uses Streamable HTTP and has its own enable switch. Check the target instance's version, exposed tools, team and token permissions before using it. Native tool names differ from this adapter's `coolify_*` tools; read the configured server's schema. RAD Coolify retains the bundled adapter until required operations have been tested on a replacement. It does not enable or configure the native endpoint.
 
 Normal RAD Coolify API operations use `/api/v1`. Deploy requests use the documented `/api/v1/deploy` route with a resource UUID. `coolify_version` calls `/api/v1/version`. `coolify_healthcheck` calls `/api/health`, which is outside the `/api/v1` prefix.
 
 ### 1. Check requirements
 
-You need:
+For the bundled MCP adapter, you need:
 
 - Node.js 18 or newer, with `npx`
 - A running self-hosted Coolify v4 instance
@@ -125,21 +144,23 @@ Close all Codex windows and reopen Codex after you set or change either variable
 
 Codex Desktop on Windows can start without the Windows User environment. In that case, restarting Codex is insufficient. Agent Plugins has no platform selector or portable secret reference, so the plugin cannot fix this in `mcp.json`.
 
-Use a user-owned PowerShell launcher outside the repository and plugin cache. The launcher reads the Windows User environment store at runtime and passes the values only to the MCP child process:
+Use a user-owned PowerShell launcher outside the repository and plugin cache. It fills missing values from the Windows User environment and preserves existing process overrides:
 
 ```powershell
 $ErrorActionPreference = "Stop"
 
-$coolifyUrl = [Environment]::GetEnvironmentVariable("COOLIFY_URL", "User")
-$coolifyToken = [Environment]::GetEnvironmentVariable("COOLIFY_API_TOKEN", "User")
+if ([string]::IsNullOrWhiteSpace($env:COOLIFY_URL)) {
+  $env:COOLIFY_URL = [Environment]::GetEnvironmentVariable('COOLIFY_URL', 'User')
+}
+if ([string]::IsNullOrWhiteSpace($env:COOLIFY_API_TOKEN)) {
+  $env:COOLIFY_API_TOKEN = [Environment]::GetEnvironmentVariable('COOLIFY_API_TOKEN', 'User')
+}
 
-if ([string]::IsNullOrWhiteSpace($coolifyUrl) -or
-    [string]::IsNullOrWhiteSpace($coolifyToken)) {
+if ([string]::IsNullOrWhiteSpace($env:COOLIFY_URL) -or
+    [string]::IsNullOrWhiteSpace($env:COOLIFY_API_TOKEN)) {
   throw "Coolify MCP setup error: set COOLIFY_URL and COOLIFY_API_TOKEN in the Windows User environment."
 }
 
-$env:COOLIFY_URL = $coolifyUrl
-$env:COOLIFY_API_TOKEN = $coolifyToken
 & npx -y "@radoriginllc/coolify-mcp@1.1.1"
 exit $LASTEXITCODE
 ```

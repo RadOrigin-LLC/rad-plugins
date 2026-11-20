@@ -335,12 +335,14 @@ def _audit_skills(root: Path) -> list[Finding]:
 
 
 def _valid_plugin_relative(value: str, root: Path) -> bool:
+    value = value.replace("\\", "/")
     if not value.startswith("./"):
         return False
     return _inside(root / value[2:].replace("/", os.sep), root)
 
 
 def _valid_placeholder_path(value: str, root: Path) -> bool:
+    value = value.replace("\\", "/")
     if value.startswith("./"):
         return _valid_plugin_relative(value, root)
     for placeholder in ("${PLUGIN_ROOT}", "${PLUGIN_DATA}"):
@@ -351,6 +353,66 @@ def _valid_placeholder_path(value: str, root: Path) -> bool:
             remainder = value[len(prefix) :]
             return ".." not in PurePosixPath(remainder).parts
     return False
+
+
+def _audit_component_paths(root: Path, rel: str, field: str, value: Any, *, claude: bool) -> list[Finding]:
+    if isinstance(value, list):
+        return [finding for item in value for finding in _audit_component_paths(root, rel, field, item, claude=claude)]
+    if field == "mcpServers" and isinstance(value, dict):
+        return []  # Inline server configuration is validated by the native client.
+    if field == "mcpServers" and claude and isinstance(value, str):
+        parsed = urlparse(value)
+        if parsed.scheme == "https" and parsed.netloc and parsed.path.endswith((".mcpb", ".dxt")):
+            return []
+    if field == "skills" and claude and value == ".":
+        value = "./"
+    if not isinstance(value, str) or not _valid_plugin_relative(value, root):
+        return [Finding("error", "client-component-path", rel, f"'{field}' must use a contained './' package path.")]
+    path = root / value.replace("\\", "/")
+    link = _symlink_component(path, root)
+    if link is not None:
+        return [Finding("error", "package-link", _relative(link, root), "Refusing to traverse a symbolic link in the package.")]
+    exists = path.is_dir() if field == "skills" else path.is_file()
+    if not exists:
+        return [Finding("error", "client-component-missing", rel, f"'{field}' path is missing or has the wrong file type: {value}.")]
+    return []
+
+
+def _audit_client_components(root: Path, portable: Any) -> list[Finding]:
+    findings: list[Finding] = []
+    extensions = portable.get("extensions", {}) if isinstance(portable, dict) else {}
+    inline = extensions.get("com.openai") if isinstance(extensions, dict) else None
+    sources: list[tuple[str, dict[str, Any], bool]] = []
+    native_paths = [(".claude-plugin/plugin.json", True)]
+    if isinstance(inline, dict):
+        sources.append(("plugin.json#extensions.com.openai", inline, False))
+        if (root / ".codex-plugin" / "plugin.json").exists():
+            findings.append(Finding(
+                "info", "openai-overlay-replaced", "plugin.json",
+                "extensions.com.openai replaces the entire Codex overlay; fallback settings are not merged.",
+            ))
+    else:
+        native_paths.append((".codex-plugin/plugin.json", False))
+    for rel, claude in native_paths:
+        path = root / rel
+        link = _symlink_component(path, root)
+        if link is not None:
+            findings.append(Finding("error", "package-link", _relative(link, root), "Refusing to traverse a symbolic link in the package."))
+            continue
+        if not path.exists():
+            continue
+        data, error = _read_json(path)
+        if error is not None:
+            findings.append(Finding(error.severity, error.code, rel, error.message, error.line))
+        elif not isinstance(data, dict):
+            findings.append(Finding("error", "client-manifest-type", rel, "Client manifest must contain a JSON object."))
+        else:
+            sources.append((rel, data, claude))
+    for rel, data, claude in sources:
+        for field in ("skills", "mcpServers", "onboardingSkill"):
+            if field in data:
+                findings.extend(_audit_component_paths(root, rel, field, data[field], claude=claude))
+    return findings
 
 
 def _is_loopback(hostname: str | None) -> bool:
@@ -389,6 +451,10 @@ def _audit_stdio_server(root: Path, rel: str, name: str, server: dict[str, Any])
     args = server.get("args")
     if "args" in server and (not isinstance(args, list) or any(not isinstance(value, str) for value in args)):
         findings.append(Finding("error", "mcp-args", rel, f"MCP server '{name}' args must be strings."))
+    elif isinstance(args, list):
+        for value in args:
+            if value.startswith(("${PLUGIN_ROOT}", "${PLUGIN_DATA}")) and not _valid_placeholder_path(value, root):
+                findings.append(Finding("error", "mcp-args-path", rel, f"MCP server '{name}' argument escapes its declared package or data root."))
     env = server.get("env")
     if "env" in server:
         if not isinstance(env, dict) or any(not isinstance(key, str) or not isinstance(value, str) for key, value in env.items()):
@@ -540,6 +606,7 @@ def audit_path(path: Path) -> AuditReport:
     source_types = detect_source_types(root)
     findings: list[Finding] = []
     plugin_name: str | None = None
+    data: Any = None
 
     if not source_types:
         findings.append(
@@ -575,6 +642,7 @@ def audit_path(path: Path) -> AuditReport:
     else:
         findings.extend(_audit_skills(root))
         findings.extend(_audit_mcp(root))
+        findings.extend(_audit_client_components(root, data))
         findings.extend(_client_only_findings(root))
         findings.extend(_audit_containment(root))
 

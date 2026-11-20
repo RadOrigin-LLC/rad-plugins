@@ -20,7 +20,7 @@ class PackageTests(unittest.TestCase):
         report = audit_path(PLUGIN_ROOT)
 
         self.assertTrue(report.conforming, [item.to_dict() for item in report.findings])
-        self.assertEqual(("agent-plugin", "codex"), report.source_types)
+        self.assertEqual(("agent-plugin", "codex", "claude"), report.source_types)
         self.assertEqual("rad-plugin-converter", report.plugin_name)
 
     def test_public_marketplaces_point_to_converter_package(self) -> None:

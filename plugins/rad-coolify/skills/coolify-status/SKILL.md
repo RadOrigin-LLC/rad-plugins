@@ -7,13 +7,15 @@ description: Report a one-shot, read-only Coolify instance health and deployment
 
 One-shot status overview of a Coolify instance. Run the checks, present one compact dashboard, flag anything that needs attention. Read-only — this skill never starts, stops, deploys, or modifies anything.
 
-> **Requires**: The `coolify` MCP server (bundled with this plugin). Set `COOLIFY_URL` to the instance base URL and set `COOLIFY_API_TOKEN` to a team-scoped API token with `read`. If MCP tools are unavailable, say so and point to the plugin README setup section. Do not guess.
+> **Access**: Use the installed CLI first. MCP is optional. Read the package README's `CLI access` section (`../../README.md`, resolved from this skill directory) for connection checks and Windows environment handling. Set `COOLIFY_URL` to the instance base URL and use a team-scoped token with `read`; never print credentials.
 
-> **CLI first**: When the Coolify CLI is installed, run `coolify context verify`, then run `coolify resource list` for the resource inventory and `coolify deploy list` for deployment inventory. The installed CLI help is authoritative for any other inventory command. Do not assume a `coolify status` command exists.
+> **CLI first**: Read `coolify --help`. For `coolify-cli 0.1.0`, check authenticated access with `coolify --timeout 20 projects list`, then run `coolify status`. Its `coolify resources` and `coolify deployments running` commands provide separate inventories when needed. Use the installed help for a different client; do not copy another CLI's syntax.
 
 ## Procedure
 
-Run these in order (steps 1-2 ground everything else; 3-5 can be summarized from fewer calls if the instance is small):
+The CLI overview already combines health, version, servers, resources and running deployments. Summarize that result without repeating successful calls. If using configured native MCP, discover its available tools and permissions; the adapter names below do not apply to it.
+
+For the bundled MCP adapter, run these read-only checks (steps 1-2 ground everything else; 3-5 can be summarized from fewer calls if the instance is small):
 
 ```
 Step 1: coolify_healthcheck            → root-level /api/health reachable?
@@ -23,7 +25,7 @@ Step 4: coolify_list_all_resources     → apps/databases/services with status
 Step 5: coolify_list_running_deployments → anything deploying right now?
 ```
 
-If step 1 fails, stop and report: the instance is unreachable or the MCP env vars are wrong. Distinguish the two if possible (a DNS/connection error means unreachable; a 401 means bad token).
+The public health response does not prove authentication. Check authenticated project access before interpreting the overview. Distinguish connection failures from authentication or permission errors; diagnose them before asking for a new token.
 
 ## Output format
 

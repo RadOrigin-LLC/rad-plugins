@@ -6,6 +6,8 @@ allowed-tools: Read Glob Grep Bash Write Edit AskUserQuestion
 
 # Adopt — bring an existing repo onto the doc model
 
+Resolve `<plugin-root>` as two directories above this skill directory and `<repo-root>` as the target repository's absolute path. Keep the shell in the target repository. Replace the quoted placeholders below with those absolute paths before running Python.
+
 `repo-init`'s sibling for repos that already have a life: code, history, and a pile
 of docs written before the shelf existed. Archaeology first, questions second,
 writes last — and **never a code change**. The target model is
@@ -129,7 +131,7 @@ the fit-out line in AGENTS.md.
 
 ## 7. Check the installed contract
 
-Run `../../scripts/repo-doctor.py . --json`. Show missing validation by path and the
+Run `python "<plugin-root>/scripts/repo-doctor.py" "<repo-root>" --json`. Show missing validation by path and the
 exact drafted commands. Ask before `--approve`. Approval stays in local Git settings
 and does not enter a commit.
 

@@ -48,6 +48,7 @@ class CreatePluginTests(unittest.TestCase):
         self.assertNotIn("interface", portable)
         self.assertEqual("./skills/", codex["skills"])
         self.assertEqual("Sample Plugin", codex["interface"]["displayName"])
+        self.assertEqual({"interface": codex["interface"]}, portable["extensions"]["com.openai"])
         self.assertIn("name: check-sample", skill)
         self.assertTrue(audit_path(target).conforming)
 

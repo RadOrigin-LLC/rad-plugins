@@ -5,14 +5,16 @@ description: Diagnose RAD Repo validation declarations, command trust, path scop
 
 # RAD Repo Doctor
 
+Resolve `<plugin-root>` as two directories above this skill directory and `<repo-root>` as the target repository's absolute path. Keep the shell in the target repository. Replace the quoted placeholders below with those absolute paths before running Python.
+
 Explain the repository contract before another workflow runs it.
 
 ## Check
 
-Run this from the target repository. Resolve the script relative to this skill file.
+Run this from the target repository using the absolute paths resolved above.
 
 ```powershell
-python ../../scripts/repo-doctor.py . --json
+python "<plugin-root>/scripts/repo-doctor.py" "<repo-root>" --json
 ```
 
 Use `python3` when `python` is unavailable.
@@ -34,7 +36,7 @@ If no commands were found, name each affected path and show where RAD Repo looke
 When `approval_required` is true, show the exact command list and ask once. After explicit approval, run:
 
 ```powershell
-python ../../scripts/repo-doctor.py . --approve --json
+python "<plugin-root>/scripts/repo-doctor.py" "<repo-root>" --approve --json
 ```
 
 Approval writes the command fingerprint to local Git settings. It is clone-local and never enters a commit. A command change invalidates the old approval.

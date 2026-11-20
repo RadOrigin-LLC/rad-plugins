@@ -12,6 +12,7 @@
   "shipping": {
     "large_file_bytes": 5242880,
     "generated_dirs": [".next", "build", "coverage", "dist", "node_modules", "target", "vendor"],
-    "allow_protected_paths": []
+    "allow_protected_paths": [],
+    "high_risk_paths": []
   }
 }

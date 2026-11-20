@@ -6,6 +6,8 @@ allowed-tools: Read Glob Grep Bash Write Edit AskUserQuestion
 
 # Repo Align — bring the repo back to the shelf
 
+Resolve `<plugin-root>` as two directories above this skill directory and `<repo-root>` as the target repository's absolute path. Keep the shell in the target repository. Replace the quoted placeholders below with those absolute paths before running Python.
+
 The deep, opt-in pass — run it every ~25 commits or when the trust report goes red.
 Find documentation drift, surface it in plain English, and **propose one disposition
 per judgment call — always confirmed before acting. Never silently merge, delete,
@@ -24,12 +26,12 @@ Pure-stdlib, advisory. Capture each JSON; they surface **candidates**, not verdi
 Your judgment decides which are real. (Use `python3`, or `python` on Windows.)
 
 ```bash
-python3 ../../scripts/repo-scan.py . --json --no-record      # floating docs, inbox, L0/L1 size budgets
-python3 ../../scripts/doc-freshness.py . --json              # trust report, stale docs
-python3 ../../scripts/vocab-lint.py . --json                 # profile-driven synonyms, wrong-doc ladder terms
-python3 ../../scripts/doc-contradiction.py . --json          # prd non-goals vs plan commitments
-python3 ../../scripts/doc-redundancy.py . --json             # same fact in two docs
-python3 ../../scripts/audit-user-content.py . --json         # orphan terms, dead paths in AGENTS.md
+python3 "<plugin-root>/scripts/repo-scan.py" "<repo-root>" --json --no-record      # floating docs, inbox, L0/L1 size budgets
+python3 "<plugin-root>/scripts/doc-freshness.py" "<repo-root>" --json              # trust report, stale docs
+python3 "<plugin-root>/scripts/vocab-lint.py" "<repo-root>" --json                 # profile-driven synonyms, wrong-doc ladder terms
+python3 "<plugin-root>/scripts/doc-contradiction.py" "<repo-root>" --json          # prd non-goals vs plan commitments
+python3 "<plugin-root>/scripts/doc-redundancy.py" "<repo-root>" --json             # same fact in two docs
+python3 "<plugin-root>/scripts/audit-user-content.py" "<repo-root>" --json         # orphan terms, dead paths in AGENTS.md
 ```
 
 (If Python 3 is unavailable, do the same checks by reading the docs directly and say
@@ -136,6 +138,8 @@ superseded banner.
 
 ```markdown
 # Repo alignment
+
+Resolve `<plugin-root>` as two directories above this skill directory and `<repo-root>` as the target repository's absolute path. Keep the shell in the target repository. Replace the quoted placeholders below with those absolute paths before running Python.
 
 ## Needs a decision
 - The plan builds offline mode, but the PRD lists offline as a non-goal. Which wins?

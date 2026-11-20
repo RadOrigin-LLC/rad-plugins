@@ -66,7 +66,7 @@ RUN npm run build
 
 Shared-variable scopes and interpolation syntax can change between Coolify releases. Check the instance at use time:
 
-1. Run `coolify context verify` and read the exact instance version.
+1. Follow the package README's `CLI access` section, verify authenticated access, and read the exact instance version.
 2. Inspect the current project, environment, team, and server settings for the scopes exposed there.
 3. Use only the interpolation syntax shown by that instance, and redeploy the affected resources after a change.
 

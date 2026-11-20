@@ -29,6 +29,11 @@ SECRET_PATTERNS = (
     re.compile(rb"\bgh[pousr]_[A-Za-z0-9_]{30,}\b"),
     re.compile(rb"\bsk-[A-Za-z0-9_-]{20,}\b"),
 )
+DOC_SUFFIXES = {".md", ".mdx", ".rst", ".txt"}
+HIGH_RISK_PATTERNS = (
+    ".github/workflows/*", "*auth*", "*billing*", "*payment*", "*stripe*", "*migration*", "*.sql",
+    "*install*", "*updater*", "*deploy*", "*dockerfile*", "*docker-compose*",
+)
 
 
 def run_git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[bytes]:
@@ -127,6 +132,22 @@ def scan_staged(root: Path, config: dict, allow_contract_change: bool = False) -
     return paths, findings
 
 
+def risk_level(paths: list[str], config: dict) -> str:
+    """Set review depth from the changed paths: low (docs only), normal, or high."""
+    extra = config.get("shipping", {}).get("high_risk_paths", [])
+    if not isinstance(extra, list) or not all(isinstance(item, str) for item in extra):
+        raise ValueError("shipping.high_risk_paths must be a list of strings")
+    lowered = [path.lower() for path in paths]
+    if any(fnmatch.fnmatch(path, pattern.lower()) for path in lowered for pattern in extra):
+        return "high"
+    code_paths = [path for path in lowered if Path(path).suffix not in DOC_SUFFIXES]
+    if not code_paths:
+        return "low"
+    if any(fnmatch.fnmatch(path, pattern) for path in code_paths for pattern in HIGH_RISK_PATTERNS):
+        return "high"
+    return "normal"
+
+
 def run_validation(root: Path, commands: list[str]) -> list[dict]:
     results: list[dict] = []
     for command in commands:
@@ -211,13 +232,14 @@ def main() -> int:
             })
         report = {
             "staged_paths": paths,
+            "risk": risk_level(paths, contract.config),
             "findings": findings,
             "validation": validation,
             "validation_contract": validation_contract,
             "blocking": bool(findings),
         }
     except (OSError, subprocess.CalledProcessError, ValueError) as error:
-        report = {"staged_paths": [], "findings": [{"kind": "gate_error", "path": None, "message": str(error)}], "validation": [], "validation_contract": {}, "blocking": True}
+        report = {"staged_paths": [], "risk": None, "findings": [{"kind": "gate_error", "path": None, "message": str(error)}], "validation": [], "validation_contract": {}, "blocking": True}
 
     report["timing"] = {
         "validation_ms": sum(item.get("duration_ms", 0) for item in report["validation"]),
@@ -235,6 +257,8 @@ def main() -> int:
             print(f"{'PASS' if result['returncode'] == 0 else 'FAIL'} {result['command']} [{output_state}]")
         if not report["blocking"]:
             print(f"PASS: {len(report['staged_paths'])} staged path(s) are safe")
+        if report["risk"]:
+            print(f"RISK: {report['risk']}")
     return 1 if report["blocking"] else 0
 
 

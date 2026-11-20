@@ -5,15 +5,17 @@ description: Use when the user asks what the repository decided, what past lesso
 
 # Recall
 
+Resolve `<plugin-root>` as two directories above this skill directory and `<repo-root>` as the target repository's absolute path. Keep the shell in the target repository. Replace the quoted placeholders below with those absolute paths before running Python.
+
 Find the few durable repository records that matter to the current question.
 
 ## Procedure
 
 1. Form one short query from the user's subject. Add `--path <repository-path>` when the question concerns a file, package, or component.
-2. Run the bundled tool relative to this skill file:
+2. Run the bundled tool with the absolute paths resolved above:
 
    ```powershell
-   python ../../scripts/memory-recall.py . "<query>" --path "<path>" --limit 5 --json
+   python "<plugin-root>/scripts/memory-recall.py" "<repo-root>" "<query>" --path "<path>" --limit 5 --json
    ```
 
    Omit `--path` for a repository-wide question. Use `python3` when `python` is unavailable.

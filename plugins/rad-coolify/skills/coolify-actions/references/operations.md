@@ -25,7 +25,7 @@ Present results as a summary table: name, status, type, domain.
 
 ```
 Step 1: coolify_list_applications          → find the app UUID
-Step 2: coolify_deploy(uuid: "<APP_UUID>") or `coolify deploy uuid <APP_UUID>` → trigger deploy, capture deployment_uuid
+Step 2: coolify_deploy(uuid: "<APP_UUID>") or `coolify deploy --uuid <APP_UUID>` (coolify-cli 0.1.0; check installed help) → trigger deploy, capture deployment_uuid
 Step 3: coolify_get_deployment(uuid: "<DEPLOYMENT_UUID>")  → poll status
 ```
 

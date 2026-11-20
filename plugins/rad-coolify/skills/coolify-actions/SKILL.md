@@ -5,18 +5,18 @@ description: Operate existing Coolify resources through CLI or MCP, including de
 
 # Coolify Actions
 
-Operational playbooks for managing a Coolify instance using MCP tools. Each workflow maps a user intent to a specific sequence of `coolify_*` tool calls.
+Operational playbooks for managing a Coolify instance through the installed CLI or configured MCP. The `coolify_*` recipes below belong to the bundled adapter.
 
-> **Requires**: The `coolify` MCP server (bundled with this plugin via `@radoriginllc/coolify-mcp`). Set `COOLIFY_URL` to the instance base URL and set `COOLIFY_API_TOKEN` to a team-scoped API token. Never supply a Coolify Private Key as the token. If MCP tools are not available, fall back to the equivalent `curl` commands from the coolify-cicd skill.
+> **Access**: Read the package README's `CLI access` section (`../../README.md`, resolved from this skill directory) for connection checks and Windows environment handling. Set `COOLIFY_URL` to the instance base URL and use a team-scoped API token. Never supply a Coolify Private Key as the token. MCP is optional; use a configured MCP or documented API equivalent only when needed.
 
-> **CLI first**: When the Coolify CLI is installed, verify its configured instance and use the installed command's `--help` for syntax. Otherwise use the configured MCP tools or a documented API equivalent. Do not infer CLI commands from MCP tool names.
+> **CLI first**: Verify its configured instance and use `coolify --help` for syntax. For `coolify-cli 0.1.0`, `coolify --timeout 20 projects list` checks authenticated access. Do not infer CLI commands from MCP tool names. Native MCP exposes different names and permissions; discover its schema instead of using the bundled adapter's table.
 
 ## Pre-Flight: Verify Connection
 
-For an MCP workflow, confirm the connection below. A CLI or API workflow uses its own read-only connection check and does not require MCP:
+For the bundled adapter, confirm the connection below. A CLI, native MCP or API workflow uses its own read-only connection check:
 
-1. Call `coolify_healthcheck` and expect a "connected" response. It uses root-level `/api/health`, outside `/api/v1`.
-2. If it fails, the MCP server is misconfigured or the Coolify instance is unreachable
+1. Call `coolify_healthcheck`. It uses root-level `/api/health`, outside `/api/v1`, and proves reachability only.
+2. Call `coolify_list_projects` to check authenticated access. Distinguish connection, authentication and permission errors before requesting a new token.
 
 ## Mutation gate
 

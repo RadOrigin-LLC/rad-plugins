@@ -41,6 +41,7 @@ Offer `rad-repo:ship` only when the current publish task needs that repository c
 3. Review scripts, MCP commands, dependencies, license terms, and secret handling. Conformance does not prove package safety.
 4. Inspect an existing destination before replacement. Stop when it contains unreviewed differences or a version conflict. A changed published package needs a higher version under that repository's version policy.
 5. Find the canonical marketplace manifest and any required mirrors. Plan identical entries with the repository's existing schema and policy fields.
+   For Claude distribution, require `.claude-plugin/marketplace.json` at the marketplace root and run `claude plugin validate <marketplace-root>`. The portable audit's catalog warning becomes a release blocker for that client. Validate the plugin separately, then verify skills in an actual client session. The native plugin manifest is optional for standard layouts.
 Show the target files and actions before writes when the original request did not already approve them.
 
 ## Publish

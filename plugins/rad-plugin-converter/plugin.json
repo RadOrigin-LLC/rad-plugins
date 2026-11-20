@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "rad-plugin-converter",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "Create, audit, and convert Agent Plugins 1.0.0 packages, then guide reviewed marketplace release. Agent Plugins 1.1.0 is a working draft, and local checks cannot prove support in every client.",
   "homepage": "https://github.com/radesjardins/codex.skills/tree/main/plugins/rad-plugin-converter",
   "repository": "https://github.com/radesjardins/codex.skills",

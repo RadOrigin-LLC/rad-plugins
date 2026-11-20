@@ -29,6 +29,7 @@ python ../../scripts/rad_plugin_converter.py convert <source> --target <new-path
 
 4. Review the result.
    - Root `plugin.json` contains only the portable Agent Plugins fields. It does not declare skills, hooks, commands, agents, UI, or marketplace policy.
+   - Preserve any existing `extensions.com.openai` object. It replaces the entire Codex fallback overlay, including when empty. Do not merge fallback settings into it automatically; portable skills and MCP components keep their fixed root paths.
    - Portable skills are immediate `skills/<name>/SKILL.md` children. The converter repairs a matching safe name only.
    - A `.mcp.json` command server can become portable `mcp.json` with `type: stdio`. A URL server needs an explicit `streamable-http` or `sse` decision.
    - Credentials and secret headers cannot enter portable `mcp.json`.

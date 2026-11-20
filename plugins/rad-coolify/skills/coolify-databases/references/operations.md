@@ -6,7 +6,7 @@ Read the matching section only. The entrypoint's scope and approval rules still 
 
 Coolify's database catalog and available versions change. Check the instance at use time:
 
-1. Run `coolify context verify`, then use the installed CLI help and resource commands.
+1. Follow the package README's `CLI access` section, verify authenticated access, then use the installed CLI help and resource commands.
 2. Open the exact instance's database creation or resource page and record the engines and versions it offers.
 3. Select only an engine and version returned by that check. Do not treat this guide as a version inventory.
 

@@ -104,6 +104,29 @@ class ConversionTests(unittest.TestCase):
         self.assertIn("skills/check/SKILL.md", result.changed_files)
         self.assertIn("name: check", skill_path.read_text(encoding="utf-8"))
 
+    def test_conversion_preserves_inline_settings_without_merging_fallback(self) -> None:
+        root = self.make_codex_plugin()
+        self.write_json(root, "plugin.json", {"$schema": PLUGIN_SCHEMA, "name": "sample", "extensions": {"com.openai": {}}})
+        fallback = (root / ".codex-plugin/plugin.json").read_bytes()
+
+        result = convert_in_place(root)
+
+        self.assertTrue(result.successful)
+        self.assertEqual({}, json.loads((root / "plugin.json").read_text(encoding="utf-8"))["extensions"]["com.openai"])
+        self.assertEqual(fallback, (root / ".codex-plugin/plugin.json").read_bytes())
+
+    def test_conversion_rejects_escaping_native_paths_before_writing(self) -> None:
+        root = self.make_codex_plugin()
+        path = self.write_json(root, ".codex-plugin/plugin.json", {"name": "sample", "skills": "./../outside"})
+        before = path.read_bytes()
+
+        result = convert_in_place(root)
+
+        self.assertFalse(result.successful)
+        self.assertIn("client-component-path", {item.code for item in result.findings})
+        self.assertFalse((root / "plugin.json").exists())
+        self.assertEqual(before, path.read_bytes())
+
     def test_invalid_plugin_name_blocks_conversion(self) -> None:
         root = self.make_codex_plugin("sample")
         manifest_path = root / ".codex-plugin" / "plugin.json"
@@ -341,10 +364,21 @@ class ConversionTests(unittest.TestCase):
         dry_results = convert_marketplace(marketplace, apply=False)
         self.assertFalse((plugin / "plugin.json").exists())
         self.assertEqual(1, dry_results[0].error_count)
+        catalog_findings = [item for result in dry_results for item in result.findings if item.code == "missing-claude-marketplace"]
+        self.assertEqual(1, len(catalog_findings))
+        self.assertEqual("warning", catalog_findings[0].severity)
+        self.assertFalse((marketplace / ".claude-plugin").exists())
 
         applied_results = convert_marketplace(marketplace, apply=True)
         self.assertTrue((plugin / "plugin.json").is_file())
         self.assertTrue(applied_results[0].successful)
+
+        self.write_json(marketplace, ".claude-plugin/marketplace.json", {
+            "name": "sample-marketplace", "owner": {"name": "RAD"},
+            "plugins": [{"name": "sample", "source": "./plugins/sample"}],
+        })
+        present_results = convert_marketplace(marketplace)
+        self.assertFalse(any(item.code == "missing-claude-marketplace" for result in present_results for item in result.findings))
 
     def test_marketplace_refuses_symlink_plugin_path(self) -> None:
         marketplace = self.base / "marketplace"

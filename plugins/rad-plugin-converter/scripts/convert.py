@@ -503,6 +503,7 @@ def create_plugin(
     }
     if skill_name is not None:
         codex["skills"] = "./skills/"
+    portable["extensions"] = {"com.openai": {"interface": codex["interface"]}}
 
     transaction = FileTransaction(root.parent)
     _add_json_if_changed(transaction, root / "plugin.json", portable)
@@ -909,10 +910,18 @@ def convert_marketplace(path: Path, apply: bool = False, dry_run: bool = False) 
             )
         ]
     if dry_run:
-        return [convert_in_place(plugin_path, dry_run=True) for plugin_path in plugin_paths]
-    if apply:
-        return [convert_in_place(plugin_path) for plugin_path in plugin_paths]
-    return [
-        ConversionResult(root=plugin_path, findings=audit_path(plugin_path).findings)
-        for plugin_path in plugin_paths
-    ]
+        results = [convert_in_place(plugin_path, dry_run=True) for plugin_path in plugin_paths]
+    elif apply:
+        results = [convert_in_place(plugin_path) for plugin_path in plugin_paths]
+    else:
+        results = [
+            ConversionResult(root=plugin_path, findings=audit_path(plugin_path).findings)
+            for plugin_path in plugin_paths
+        ]
+    catalog = root / ".claude-plugin" / "marketplace.json"
+    if _link_in_path(catalog) is not None or not catalog.is_file():
+        results.append(ConversionResult(root=root, dry_run=dry_run, findings=[Finding(
+            "warning", "missing-claude-marketplace", ".claude-plugin/marketplace.json",
+            "No regular native Claude catalog was found. Claude marketplace distribution requires this file; portable package checks do not prove client discovery.",
+        )]))
+    return results

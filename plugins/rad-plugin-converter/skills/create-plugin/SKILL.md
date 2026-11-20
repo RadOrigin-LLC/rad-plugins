@@ -28,7 +28,7 @@ python ../../scripts/rad_plugin_converter.py create <plugin-name> `
 
 Omit both skill options when no starter skill is needed.
 
-5. Review every changed file and finding. The portable root `plugin.json` must contain only Agent Plugins fields. Codex interface data stays in `.codex-plugin/plugin.json`.
+5. Review every changed file and finding. The portable root `plugin.json` must contain only Agent Plugins fields. The scaffold puts OpenAI interface data in `extensions.com.openai` and retains a matching `.codex-plugin/plugin.json` fallback. The inline object replaces the whole fallback object; they do not merge.
 6. Run `audit-plugin` against the new package. Resolve all errors before publishing or installation.
 
 The create command refuses a nonempty target. Do not bypass that safeguard, add the package to a marketplace, or copy it into another repository without explicit user approval.

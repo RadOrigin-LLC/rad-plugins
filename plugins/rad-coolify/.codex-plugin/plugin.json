@@ -1,7 +1,7 @@
 {
   "name": "rad-coolify",
-  "version": "2.1.4",
-  "description": "Guidance and local checks for self-hosted Coolify v4. Optional live actions need client-specific MCP setup and cannot guarantee a successful deployment.",
+  "version": "2.1.5",
+  "description": "Guidance and local checks for self-hosted Coolify v4. Live actions use an installed CLI or configured MCP and cannot guarantee a successful deployment.",
   "author": {
     "name": "RAD",
     "url": "https://github.com/radesjardins"
@@ -23,7 +23,7 @@
   "interface": {
     "displayName": "RAD Coolify",
     "shortDescription": "Review and operate self-hosted Coolify v4 with care.",
-    "longDescription": "Guidance, local validators, and optional MCP actions for self-hosted Coolify v4. Live actions need Node.js, network access, credentials, and client support, and can change remote resources. Local checks cannot prove a deployment will work.",
+    "longDescription": "Guidance, local validators, and CLI or MCP operations for self-hosted Coolify v4. Live actions need network access, credentials, and a supported client, and can change remote resources. Only the bundled MCP adapter needs Node.js. Local checks cannot prove a deployment will work.",
     "developerName": "RAD",
     "category": "Developer Tools",
     "capabilities": [

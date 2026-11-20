@@ -9,7 +9,7 @@ Covers build pack selection, deployment configuration, rolling-update strategies
 
 > **Coolify Cloud vs Self-Hosted.** All content assumes self-hosted Coolify v4.x. Coolify Cloud can differ in available options and defaults.
 
-> **Check the instance at use time.** Coolify features and CLI syntax change. Before choosing a build pack or relying on a version-specific setting, run `coolify context verify`, inspect the exact instance, and use the installed `coolify --help` output as the local reference.
+> **Check the instance at use time.** Coolify features and CLI syntax change. Before choosing a build pack or relying on a version-specific setting, follow the package README's `CLI access` section (`../../README.md`, resolved from this skill directory), verify authenticated access, and inspect the exact instance. Use the installed `coolify --help` output as the local reference.
 
 ## Live-change gate
 

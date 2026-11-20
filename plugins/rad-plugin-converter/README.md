@@ -21,11 +21,16 @@ The Agent Plugins 1.0.0 specification is published. Agent Plugins 1.1.0 is a wor
 - Immediate `skills/<name>/SKILL.md` discovery and Agent Skills frontmatter.
 - Local skill links and package paths that escape the package root.
 - Portable `mcp.json` fields, transports, URLs, paths, and embedded credential headers.
+- Active OpenAI metadata: an object at `extensions.com.openai` replaces the entire Codex fallback overlay, including when the object is empty.
+- Declared skills, MCP config, and onboarding paths in active client manifests: contained package paths must exist. Inline native MCP definitions still need the client's validator.
+- Native Claude catalog presence during marketplace checks. A missing catalog is advisory for portable packages and blocks a Claude marketplace release until supplied and validated.
 - Client-only files such as `.codex-plugin`, `.claude-plugin`, hooks, agents, commands, LSP, and UI folders.
 
 ## How conversion works
 
 For a Codex package, the converter adds root `plugin.json` and keeps `.codex-plugin/plugin.json` for current Codex compatibility.
+
+New packages put OpenAI presentation metadata in root `plugin.json` under `extensions.com.openai` and retain a matching compatibility overlay. Portable skills and MCP discovery still use root `skills/` and `mcp.json`. The inline OpenAI object and fallback overlay do not merge. See the [OpenAI package guide](https://developers.openai.com/plugins/build/plugins).
 
 For a Claude Code package, use a separate target. The source stays unchanged. Hooks have no portable Agent Plugins v1 equivalent. The conversion report records whether each hook remains client-only, becomes an on-demand skill, has a portable replacement, or is an intentional limitation.
 
@@ -45,6 +50,8 @@ python .\scripts\rad_plugin_converter.py marketplace <marketplace-root> --apply 
 Add `--dry-run` to `create`, `convert`, or `marketplace` to list planned paths without writing files. Human-readable output labels these paths as `Planned`.
 
 `marketplace` is read-only unless `--apply` is present. The tool does not make network calls.
+
+Claude marketplace distribution requires `.claude-plugin/marketplace.json` at the marketplace root. Run `claude plugin validate <marketplace-root>` and then verify actual client discovery before release. A plugin's own Claude manifest is optional for the standard skill layout. See [Claude's marketplace guide](https://code.claude.com/docs/en/plugin-marketplaces) and [manifest reference](https://code.claude.com/docs/en/plugins-reference).
 
 ## Limits
 

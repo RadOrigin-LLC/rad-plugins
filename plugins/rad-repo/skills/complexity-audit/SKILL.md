@@ -5,14 +5,16 @@ description: Review code maintenance hotspots read-only when the user requests a
 
 # Complexity Audit
 
+Resolve `<plugin-root>` as two directories above this skill directory and `<repo-root>` as the target repository's absolute path. Keep the shell in the target repository. Replace the quoted placeholders below with those absolute paths before running Python.
+
 Find the few code areas that deserve maintenance review now.
 
 ## 1. Run the common scan
 
-Resolve the script relative to this skill file.
+Use the absolute paths resolved above.
 
 ```powershell
-python ../../scripts/code-hotspots.py . --months 12 --limit 10 --json
+python "<plugin-root>/scripts/code-hotspots.py" "<repo-root>" --months 12 --limit 10 --json
 ```
 
 Use `python3` when `python` is unavailable. Change the time window only when repository history or the user's request gives a clear reason.

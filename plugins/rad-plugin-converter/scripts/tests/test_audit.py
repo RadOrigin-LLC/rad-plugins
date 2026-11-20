@@ -90,6 +90,67 @@ class AuditTests(unittest.TestCase):
 
         self.assertIn("manifest-author-field", self.codes())
 
+    def test_active_client_component_paths_cannot_escape_package(self) -> None:
+        self.write_portable_manifest()
+        self.write_json(".codex-plugin/plugin.json", {"name": "sample", "skills": "./../outside"})
+        self.write_json(".claude-plugin/plugin.json", {"name": "sample", "mcpServers": "./..\\outside.json"})
+
+        errors = [item for item in audit_path(self.root).findings if item.code == "client-component-path"]
+
+        self.assertEqual({".codex-plugin/plugin.json", ".claude-plugin/plugin.json"}, {item.path for item in errors})
+        self.assertFalse(audit_path(self.root).conforming)
+
+    def test_inline_openai_object_replaces_instead_of_merging_fallback(self) -> None:
+        self.write_json(".codex-plugin/plugin.json", {"name": "sample", "skills": "./../outside"})
+        for inline in ({}, {"interface": {"displayName": "Inline"}}):
+            with self.subTest(inline=inline):
+                self.write_portable_manifest(extensions={"com.openai": inline})
+                self.assertTrue(audit_path(self.root).conforming)
+                self.assertIn("openai-overlay-replaced", self.codes())
+
+        self.write_portable_manifest(extensions={"com.openai": {"onboardingSkill": "./../setup/SKILL.md"}})
+        self.assertIn("client-component-path", self.codes())
+
+    def test_other_extension_does_not_disable_codex_fallback(self) -> None:
+        self.write_portable_manifest(extensions={"org.example": {}})
+        self.write_json(".codex-plugin/plugin.json", {"name": "sample", "skills": "./missing"})
+
+        self.assertIn("client-component-missing", self.codes())
+
+    def test_native_claude_component_shapes_remain_valid(self) -> None:
+        self.write_portable_manifest()
+        self.write_skill("skills/check", "check")
+        self.write_json("config/servers.json", {"mcpServers": {}})
+        self.write_json(".claude-plugin/plugin.json", {
+            "name": "sample",
+            "skills": ["./skills", "."],
+            "mcpServers": ["./config/servers.json", {"sample": {"command": "node"}}, "https://example.com/server.mcpb"],
+        })
+
+        self.assertTrue(audit_path(self.root).conforming)
+
+    def test_missing_and_wrong_type_component_paths_fail(self) -> None:
+        self.write_portable_manifest()
+        self.write_skill("skills/check", "check")
+        for field, value in (("skills", "./skills/check/SKILL.md"), ("mcpServers", "./missing.json"), ("skills", 1)):
+            with self.subTest(field=field, value=value):
+                self.write_json(".claude-plugin/plugin.json", {"name": "sample", field: value})
+                self.assertFalse(audit_path(self.root).conforming)
+
+    def test_portable_mcp_placeholder_arguments_cannot_traverse(self) -> None:
+        self.write_portable_manifest()
+        for value in ("${PLUGIN_ROOT}/../outside.py", "${PLUGIN_ROOT}/..\\outside.py", "${PLUGIN_DATA}\\..\\outside.py"):
+            with self.subTest(value=value):
+                self.write_json("mcp.json", {"$schema": MCP_SCHEMA, "mcpServers": {
+                    "sample": {"type": "stdio", "command": "python", "args": [value]},
+                }})
+                self.assertIn("mcp-args-path", self.codes())
+
+        self.write_json("mcp.json", {"$schema": MCP_SCHEMA, "mcpServers": {
+            "sample": {"type": "stdio", "command": "python", "args": ["${PLUGIN_ROOT}/scripts/server.py"], "cwd": "${PLUGIN_DATA}/cache"},
+        }})
+        self.assertTrue(audit_path(self.root).conforming)
+
     def test_broken_local_skill_link_is_an_error(self) -> None:
         self.write_portable_manifest()
         self.write_skill("skills/check", "check", body="See [missing](references/missing.md).\n")

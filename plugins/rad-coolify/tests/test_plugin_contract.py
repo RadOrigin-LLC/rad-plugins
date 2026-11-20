@@ -82,7 +82,7 @@ def test_current_deploy_and_cli_contracts_are_used() -> None:
         ((PACKAGE_ROOT / "README.md").read_text(encoding="utf-8"), actions, deploy, cicd)
     )
 
-    assert "coolify deploy uuid <APP_UUID>" in actions
+    assert "coolify deploy --uuid <APP_UUID>" in actions
     assert "/api/v1/deploy?uuid=<APP_UUID>" in cicd
     assert "/api/v1/applications/<APP_UUID>/deploy" not in combined
     assert "Railpack" in deploy and "Git-based" in deploy and "Beta" in deploy
@@ -176,9 +176,13 @@ def test_webhooks_cli_installer_and_ufw_contracts_are_current() -> None:
     hardening = (SKILLS_ROOT / "coolify-security" / "references" / "hardening-checklist.md").read_text(encoding="utf-8")
     webhook = read_skill("coolify-cicd")
 
-    assert "coolify resource list" in status
-    assert "coolify deploy list" in status
-    assert "then run `coolify status`" not in status
+    assert "coolify --help" in status
+    assert "coolify --timeout 20 projects list" in status
+    assert "coolify status" in status
+    assert "coolify resources" in status
+    assert "coolify deployments running" in status
+    for obsolete in ("coolify context verify", "coolify resource list", "coolify deploy list", "coolify deploy uuid"):
+        assert obsolete not in "\n".join(read_skill(name) for name in REQUIRED_SKILLS)
     assert "curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash" not in troubleshoot + common_errors
     assert "docker system df" in common_errors
     assert "docker volume ls" in common_errors
