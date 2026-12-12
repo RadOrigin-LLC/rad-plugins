@@ -13,13 +13,13 @@ For occasional one-off edits, a short README may be enough. If your team needs a
 Use Git, Python 3.10 or newer, and a Codex CLI with plugin support. The Python tools use the standard library. Add the marketplace once, then install the plugin.
 
 ~~~powershell
-codex plugin marketplace add radesjardins/codex.skills
+codex plugin marketplace add RadOrigin-LLC/rad-plugins
 codex plugin add rad-repo@radesjardins-codex-skills
 ~~~
 
 Open a new session at the repository root. Check that the RAD Repo skills are available. Other clients may load different instructions or expose different tools.
 
-[Download the visual guide](https://raw.githubusercontent.com/radesjardins/codex.skills/main/plugins/rad-repo/guide.html) and save it as `guide.html`, or open the [bundled file](guide.html) in your browser. It includes copyable requests and a print view. The guide itself never accesses your project.
+[Download the visual guide](https://raw.githubusercontent.com/RadOrigin-LLC/rad-plugins/main/plugins/rad-repo/guide.html) and save it as `guide.html`, or open the [bundled file](guide.html) in your browser. It includes copyable requests and a print view. The guide itself never accesses your project.
 
 ## Start with one request
 

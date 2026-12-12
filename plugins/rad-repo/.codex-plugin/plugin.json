@@ -6,8 +6,8 @@
     "name": "RAD",
     "url": "https://github.com/radesjardins"
   },
-  "homepage": "https://github.com/radesjardins/codex.skills/tree/main/plugins/rad-repo",
-  "repository": "https://github.com/radesjardins/codex.skills",
+  "homepage": "https://github.com/RadOrigin-LLC/rad-plugins/tree/main/plugins/rad-repo",
+  "repository": "https://github.com/RadOrigin-LLC/rad-plugins",
   "license": "MIT",
   "keywords": [
     "repo-manager",

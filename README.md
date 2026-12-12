@@ -49,7 +49,7 @@ The local Python scripts have no required third-party packages. The JSON validat
 Use a Codex CLI build that provides the plugin commands:
 
 ~~~powershell
-codex plugin marketplace add radesjardins/codex.skills
+codex plugin marketplace add RadOrigin-LLC/rad-plugins
 ~~~
 
 The marketplace name is radesjardins-codex-skills.

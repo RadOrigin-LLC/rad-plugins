@@ -3,8 +3,8 @@
   "name": "rad-repo",
   "version": "3.5.0",
   "description": "Start or resume repository work, map existing documentation, coordinate local agents and check reviewed Git changes before shipping.",
-  "homepage": "https://github.com/radesjardins/codex.skills/tree/main/plugins/rad-repo",
-  "repository": "https://github.com/radesjardins/codex.skills",
+  "homepage": "https://github.com/RadOrigin-LLC/rad-plugins/tree/main/plugins/rad-repo",
+  "repository": "https://github.com/RadOrigin-LLC/rad-plugins",
   "license": "MIT",
   "author": {
     "name": "RAD",
