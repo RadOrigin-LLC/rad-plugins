@@ -11,7 +11,7 @@ from pathlib import Path
 
 from repo_contract import (
     approve_validation_fingerprint,
-    approved_validation_fingerprint,
+    approved_validation_fingerprints, APPROVAL_KEY, changes,
     load_contract,
     validation_fingerprint,
     validation_plan,
@@ -27,6 +27,11 @@ REQUIRED_RESOURCES = (
     "scripts/repo-snapshot.py",
     "scripts/repo-doctor.py",
     "scripts/repo_contract.py",
+    "scripts/repo_context.py",
+    "scripts/repo-session.py",
+    "scripts/doc-freshness.py",
+    "scripts/repo-scan.py",
+    "skills/verify-release/SKILL.md",
     "templates/AGENTS.md",
     "templates/doc-model-block.md",
     "templates/handoff.md",
@@ -40,20 +45,6 @@ REQUIRED_RESOURCES = (
     "skills/complexity-audit/SKILL.md",
     "skills/recall/SKILL.md",
 )
-
-
-def git_paths(root: Path) -> list[str]:
-    for args in (
-        ("diff", "--cached", "--name-only", "--diff-filter=ACMR"),
-        ("diff", "--name-only", "--diff-filter=ACMR"),
-    ):
-        result = subprocess.run(
-            ["git", *args], cwd=root, capture_output=True, text=True, check=True
-        )
-        paths = [line.strip() for line in result.stdout.splitlines() if line.strip()]
-        if paths:
-            return paths
-    return ["."]
 
 
 def doc_model_state(root: Path) -> dict:
@@ -77,34 +68,52 @@ def main() -> int:
     parser.add_argument("root", nargs="?", default=".")
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--config", type=Path)
-    parser.add_argument("--approve", action="store_true")
+    parser.add_argument("--staged", action="store_true")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--approve", action="store_true")
+    action.add_argument("--revoke")
+    parser.add_argument("--expect", help="Fail if the reviewed fingerprint changed")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
     try:
         contract = load_contract(root, args.config)
-        paths = args.paths or git_paths(root)
+        inventory = changes(root)
+        scope = "staged" if args.staged else "all"
+        paths = args.paths or inventory[scope] or ["."]
+        if args.staged and (args.paths or not inventory["staged"]):
+            raise ValueError("staged scope requires staged changes and no explicit targets")
         plan = validation_plan(contract, paths)
         fingerprint = validation_fingerprint(plan)
         missing_validation = (
             not plan["allow_empty"]
             and (not plan["commands"] or bool(plan["unmatched_paths"]))
         )
+        if args.expect and args.expect != fingerprint:
+            raise ValueError("reviewed command set changed")
+        if args.revoke:
+            if args.revoke not in approved_validation_fingerprints(root):
+                raise ValueError("unknown fingerprint")
+            subprocess.run(["git", "config", "--local", "--fixed-value", "--unset-all",
+                            APPROVAL_KEY, args.revoke], cwd=root, check=True)
         if args.approve:
             if missing_validation:
                 raise ValueError("no validation commands were found and allow_empty is false")
             if plan["commands"]:
                 approve_validation_fingerprint(root, fingerprint)
-        approved = approved_validation_fingerprint(root)
+        approved = approved_validation_fingerprints(root)
         trusted = (
             not plan["commands"] and plan["allow_empty"]
         ) or (
-            bool(plan["commands"]) and approved == fingerprint
+            bool(plan["commands"]) and fingerprint in approved
         )
         resources = resource_state()
         report = {
             "root": str(root),
+            "scope": "explicit" if args.paths else scope,
+            "changes": inventory,
+            "approvals": sorted(approved),
             "paths": paths,
             "profile": plan["profile"],
             "instruction_map": plan["instruction_map"],

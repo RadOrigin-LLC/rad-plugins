@@ -55,18 +55,18 @@ python "<plugin-root>/scripts/pre_ship.py" "<repo-root>" --run-validation --json
 
 The gate checks staged blobs, high-confidence secret patterns, protected paths, generated output, file size, reviewed contract changes, local command trust, and validation results.
 
-If `AGENTS.md` or `.rad-repo.json` is staged, show its staged diff and ask the owner to approve that contract change. Then rerun with `--allow-contract-change`. This flag does not bypass other findings.
+If `AGENTS.md`, `AGENTS.override.md` or `.rad-repo.json` is staged, show its staged diff and ask the owner to approve that contract change. Then rerun with `--allow-contract-change`. This flag does not bypass other findings.
 
 ## 5. Resolve trust only when blocked
 
 The pre-ship report includes resolved validation commands, sources, fingerprint,
 and timing. Do not run doctor on the normal trusted path. If the gate reports
-missing or untrusted validation, run doctor once, show the exact commands and
+missing or untrusted validation, run doctor with `--staged` once, show the exact commands and
 sources, and gather all needed owner approvals in one round. After explicit
 approval, run:
 
 ```powershell
-python "<plugin-root>/scripts/repo-doctor.py" "<repo-root>" --approve --json
+python "<plugin-root>/scripts/repo-doctor.py" "<repo-root>" --staged --approve --expect <reviewed-fingerprint> --json
 python "<plugin-root>/scripts/pre_ship.py" "<repo-root>" --run-validation --json
 ```
 
@@ -98,9 +98,19 @@ Keep the loop short:
 
 ## 7. Commit and push
 
+Use the successful gate's evidence.base and evidence.tree. Recheck HEAD and
+`git write-tree` before commit. Check for new unstaged work, conflicts and untracked
+inputs. Stop on drift. Never clean or stash someone else's edits. Checks run in the
+working checkout. Disclose untracked inputs and withhold certification if they can
+affect the result. When untracked inputs matter, rerun the gate with `--run-validation --isolated`
+for checks that support a temporary copy without Git metadata or installed dependencies.
+If the environment cannot be reproduced, report unverified. Never install dependencies implicitly.
+
 Create a conventional commit message from the staged diff. Use the user's message hint when supplied.
 
-Push the current branch. If it is not `main`, state the branch name. Stop on a rejected push. Never force-push, merge, or switch branches without a separate request.
+After commit, compare `git rev-parse "HEAD^{tree}"` and the commit parent to the reviewed
+tree and base. For a first commit expect no parent. Stop on mismatch without undoing
+the commit. Push only the verified commit to the reviewed current branch. If it is not `main`, state the branch name. Stop on a rejected push. Never force-push, merge, or switch branches without a separate request.
 
 ## 8. Report local leftovers
 

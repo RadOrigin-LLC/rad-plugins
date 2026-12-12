@@ -22,7 +22,7 @@ Use `python3` when `python` is unavailable.
 Report:
 
 - Active `core` or `full` profile.
-- Changed paths and their nearest instruction files.
+- All local changes grouped by status and nearest instruction files. Use --staged for shipping.
 - Each validation command and its source.
 - `validation.allow_empty` state.
 - Local command approval state.
@@ -36,7 +36,7 @@ If no commands were found, name each affected path and show where RAD Repo looke
 When `approval_required` is true, show the exact command list and ask once. After explicit approval, run:
 
 ```powershell
-python "<plugin-root>/scripts/repo-doctor.py" "<repo-root>" --approve --json
+python "<plugin-root>/scripts/repo-doctor.py" "<repo-root>" --approve --expect <reviewed-fingerprint> --json
 ```
 
 Approval writes the command fingerprint to local Git settings. It is clone-local and never enters a commit. A command change invalidates the old approval.
@@ -47,3 +47,5 @@ Approval writes the command fingerprint to local Git settings. It is clone-local
 - Do not approve commands without the owner's explicit answer.
 - Do not edit repository files during diagnosis.
 - Treat a missing document-model stamp as an upgrade note. It does not prove the repository is unsafe.
+
+Keep scope identical for approval. List approvals from JSON. Revoke only an explicitly selected fingerprint with `--revoke <fingerprint>`.

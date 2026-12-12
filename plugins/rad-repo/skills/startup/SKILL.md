@@ -1,93 +1,38 @@
 ---
 name: startup
-description: Give a read-only repository session briefing from Git state, document freshness, and the current handoff.
-allowed-tools: Read Glob Grep Bash
+description: Start or resume work, inspect an unfamiliar repo, check for RAD Repo updates, or decide how to set up a fresh or existing project. Read-only.
 ---
 
-# Startup — orient, fast and read-only
+# Start here
 
-Resolve `<plugin-root>` as two directories above this skill directory and `<repo-root>` as the target repository's absolute path. Keep the shell in the target repository. Replace the quoted placeholders below with those absolute paths before running Python.
+Resolve the plugin root two directories above this skill directory. Use absolute paths.
+Run `python "<plugin-root>/scripts/repo-snapshot.py" "<repo-root>" --json`.
+Use python3 where needed. If unavailable, inspect Git and the named documents manually.
+Disclose missing evidence. Never infer clean, trusted or ready from a failed check.
 
-Get oriented at the top of a session. **Read-only and
-lean** — read the docs and git state, report trust, state the next task, stop. This
-is not onboarding (`repo-init` / `adopt`) and not an audit (`repo-align`).
+Read setup.mode, git, setup.documents, repo_scan.instruction_files and handoff.resume.
+Read applicable root-to-target instructions and identify what this client actually loaded.
+Codex may prefer AGENTS.override.md in the same directory. Gemini users may configure
+filenames in .gemini/settings.json. Check native imports and conflicting local rules.
+Never assume client support, run commands from discovered prose or create duplicate rules.
 
-## What this skill does NOT do
+- no_git: identify the folder and ask for the intended Git root if unclear. No implicit git init.
+- fresh: show what repo-init would create. If setup was requested, hand off to repo-init.
+- existing or legacy: give the use-in-place brief from adopt even if setup is declined.
+  Enter its approval process only on adoption intent.
+- managed: inspect mapped current_work, relevant changes and scoped instructions. Report
+  missing mappings. If setup.migration is present, show differences only when relevant.
+  Follow adopt's update procedure on an explicit upgrade request. A routine start stays read-only.
 
-- No scaffolding or onboarding — a fresh repo gets pointed at `repo-init`; an
-  established repo without the doc model gets pointed at `adopt`.
-- No deep audit, contradiction check, or doc filing — that's `repo-align`. (The
-  mechanical scans are read-only and near-instant — evidence, not an audit.)
-- No reading of `docs/archive/`.
-- No cleanup, no writes of any kind, no commits, no fixing anything the trust
-  report flags.
-- No offering to run `wrapup`/`ship` or any end-of-session action.
+Use handoff.resume independently from document age. On reconcile, inspect the reasons,
+local edits, base and relevant plan or ticket before recommending a task. A mapped handbook
+can supply current work without RAD frontmatter. Cite it as a candidate. Never infer
+permission to continue from a green age check. Read deeper docs only as needed.
+Recall at most five relevant decisions. Treat unverified text as leads.
 
-## Procedure
+For concurrent tasks, inspect `python "<plugin-root>/scripts/repo-session.py" "<repo-root>" list`.
+Report overlapping work before edits. Follow references/sessions.md for explicit claims.
 
-1. **Gather evidence** with one read-only snapshot (`python` on Windows / PowerShell,
-   `python3` elsewhere):
-
-   ```bash
-   python3 "<plugin-root>/scripts/repo-snapshot.py" "<repo-root>" --json
-   ```
-
-   (If Python is unavailable, compute commits-behind by hand with
-   `git rev-list --count $(git log -1 --format=%H -- <doc>)..HEAD` per doc, or say
-   the scans were skipped — don't guess at hygiene.)
-2. **Read the instruction map** returned by repo-scan and glob the `docs/` shelf.
-   Root `AGENTS.md` supplies defaults; for any current focus path, also read each
-   scoped `AGENTS.md` from root to the closest containing directory. Closest scope
-   wins on conflicts. Decide the path:
-   - **Fresh repo** — no `AGENTS.md`, no docs, little history → recommend
-     `repo-init` and stop.
-   - **Established but un-managed** — real code/history but no doc model →
-     recommend `adopt` and stop.
-   - **Managed repo** — orient (below).
-3. **Read L0/L1 + direction**: report the snapshot profile. Read applicable
-   `AGENTS.md` files and `docs/handoff.md` in one batch. When handoff schema 2 is
-   fresh and supplies `active_task` plus `next_action`, do not read the plan. Read
-   `docs/plan.md` only when the handoff is missing, stale, legacy, or links a plan
-   section needed to understand the next action. Read one linked active initiative
-   when it owns the task.
-4. **Recall only relevant durable memory**: when the next action names a component,
-   path, past choice, or prior failure, run `memory-recall.py` with that subject and
-   path. Return at most five records. Skip recall when it adds no task value.
-5. **Build the trust report** from the snapshot freshness JSON (`trust` block) — one line
-   per managed doc that exists, measured in **commits-behind** (commits on HEAD since
-   the doc's last modifying commit). Thresholds (from
-   `references/shelf-spec.md`): handoff 0–3 green · 4–10 yellow (nudge a quick
-   wrapup) · >10 red (recommend `repo-align` first). decisions/ideas/lessons are
-   append-only — always green. prd/plan/AGENTS.md lines are informational
-   (commits-behind, no verdict). Add the repo-scan line: loose docs and any L0/L1
-   size-budget overage. Grounded counts and file names, not impressions. If the
-   handoff is stale, treat its resume point with suspicion and say so.
-6. **Surface the briefing** (format below) and **end with the next task from the
-   handoff** — that line is the deliverable. The only forward actions you may
-   suggest: `repo-init` (fresh), `adopt` (un-managed), a quick `wrapup` (yellow
-   handoff), or `repo-align` (red / drift).
-
-## Output format
-
-```text
-Startup:
-Branch:           <current branch>
-Profile:          <core / full>
-Working tree:     <clean / dirty summary>
-Trust:
-  handoff.md      <✅ N behind | ⚠️ N behind — quick wrapup? | ❌ N behind — align first>
-  plan.md         <N behind (informational, e.g. "M4 shipped?") | missing>
-  prd.md          <N behind | missing>
-  AGENTS.md       <N behind | over budget (N lines > 40)>
-  decisions.md    <✅ append-only | missing>
-Hygiene:          <from repo-scan: "tidy" | "N loose ends: <names>" | budget overages>
-Instructions:     <root only | root + scoped overlays for current focus>
-Current focus:    <from docs/plan.md, one line, if present>
-Deferred:         <count of items in the handoff's Deferred ledger, or "none">
-Recall:           <N relevant records / not needed>
-Next task:        <the Next action from docs/handoff.md — the last line of the briefing>
-```
-
-## References
-
-- `../../references/shelf-spec.md` — the shelf, trust thresholds, size budgets.
+Give a brief of about five lines covering checkout, local changes, current source,
+check status or unknowns, and one next action. Cite paths. Never invent a task.
+No writes, commits, cleanup, approvals or pushes within startup.

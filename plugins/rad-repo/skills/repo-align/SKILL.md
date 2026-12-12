@@ -13,7 +13,11 @@ Find documentation drift, surface it in plain English, and **propose one disposi
 per judgment call — always confirmed before acting. Never silently merge, delete,
 archive, or rewrite.**
 
-The model you're aligning to is `../../references/shelf-spec.md` — the
+Read the snapshot first. Apply setup.documents roles before defaults. For mapped
+projects preserve existing paths and terminology. Use scan and freshness, skip
+fixed-layout checks that cannot read mapped sources, report coverage and review
+the mapped sources directly. No moves or rewriting of read-only roles.
+For projects using the default layout the model is `../../references/shelf-spec.md` — the
 context stack (L0 `AGENTS.md` ≤40 lines, L1 `docs/handoff.md` ≤60 lines), the closed
 shelf of docs under `docs/`, the vocabulary ladder, the one-writer table, and the
 domain-authority matrix. Read it before judging.

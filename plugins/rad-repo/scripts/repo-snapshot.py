@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import runpy
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-from repo_contract import load_contract, repository_profile
+from repo_contract import load_contract, repository_profile, changes
+from repo_context import documents, setup, digest
 
 
 def run_git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -19,60 +22,28 @@ def run_git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def null_paths(result: subprocess.CompletedProcess[str]) -> list[str]:
-    if result.returncode:
-        return []
-    return [path for path in result.stdout.split("\0") if path]
-
-
-def git_state(root: Path) -> dict:
-    inside = run_git(root, "rev-parse", "--is-inside-work-tree")
-    if inside.returncode or inside.stdout.strip() != "true":
+def git_state(root):
+    top = run_git(root, "rev-parse", "--show-toplevel")
+    if top.returncode:
         return {"available": False, "clean": None, "changed_paths": []}
-    status = run_git(root, "-c", "core.quotepath=false", "status", "--short")
-    branch = run_git(root, "branch", "--show-current")
-    head = run_git(root, "rev-parse", "HEAD")
+    if Path(top.stdout.strip()).resolve() != root:
+        raise ValueError("use repository root: " + top.stdout.strip())
+    inventory = changes(root)
+    branch = run_git(root, "branch", "--show-current").stdout.strip()
+    history = run_git(root, "log", "-5", "--format=%H %s").stdout.splitlines()
+    head = history[0].split()[0] if history else None
     upstream = run_git(root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
-    changed = set(null_paths(run_git(root, "diff", "--name-only", "-z")))
-    changed.update(null_paths(run_git(root, "diff", "--cached", "--name-only", "-z")))
-    changed.update(null_paths(run_git(root, "ls-files", "--others", "--exclude-standard", "-z")))
-    diff_stat = run_git(root, "diff", "--stat", "HEAD") if head.returncode == 0 else status
-    log = run_git(root, "log", "-10", "--pretty=format:%h %s")
-    return {
-        "available": True,
-        "branch": branch.stdout.strip() or None,
-        "head": head.stdout.strip() if head.returncode == 0 else None,
-        "upstream": upstream.stdout.strip() if upstream.returncode == 0 else None,
-        "clean": not bool(status.stdout.strip()),
-        "status": status.stdout.splitlines(),
-        "changed_paths": sorted(changed),
-        "diff_stat": diff_stat.stdout.splitlines(),
-        "recent_commits": log.stdout.splitlines() if log.returncode == 0 else [],
-    }
+    common = run_git(root, "rev-parse", "--git-common-dir").stdout.strip()
+    return {"available": True, "branch": branch or None, "head": head,
+            "upstream": upstream.stdout.strip() if not upstream.returncode else None,
+            "common_dir": str((root / common).resolve()), "clean": not inventory["all"],
+            "changes": inventory, "changed_paths": inventory["all"], "recent_commits": history}
 
 
-def run_json_script(root: Path, name: str, *args: str) -> tuple[dict, int]:
-    script = Path(__file__).resolve().parent / name
-    started = time.perf_counter()
-    result = subprocess.run(
-        [sys.executable, str(script), str(root), *args],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    duration_ms = round((time.perf_counter() - started) * 1000)
-    if result.returncode:
-        return {"error": (result.stderr or result.stdout).strip(), "exit_code": result.returncode}, duration_ms
-    try:
-        return json.loads(result.stdout), duration_ms
-    except json.JSONDecodeError as error:
-        return {"error": f"invalid JSON from {name}: {error}", "exit_code": result.returncode}, duration_ms
-
-
-def handoff_state(root: Path) -> dict:
-    path = root / "docs" / "handoff.md"
+def handoff_state(root, role):
+    path = root / role["path"]
     if not path.is_file():
-        return {"exists": False, "metadata": {}, "lines": 0}
+        return {"exists": False, "metadata": {}, "lines": 0, "hash": "missing"}
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     metadata: dict[str, str] = {}
     if lines and lines[0].strip() == "---":
@@ -82,19 +53,50 @@ def handoff_state(root: Path) -> dict:
             if ":" in line:
                 key, value = line.split(":", 1)
                 metadata[key.strip()] = value.strip().strip("\"'")
-    return {"exists": True, "metadata": metadata, "lines": len(lines)}
+    return {"exists": True, "hash": digest(path), "metadata": metadata, "lines": len(lines)}
 
 
 def snapshot(root: Path) -> dict:
     started = time.perf_counter()
-    scan, scan_ms = run_json_script(root, "repo-scan.py", "--json", "--no-record")
-    freshness, freshness_ms = run_json_script(root, "doc-freshness.py", "--json")
     contract = load_contract(root)
+    roles = documents(root)
+    git = git_state(root)
+    directory = Path(__file__).parent
+    before = time.perf_counter()
+    scan = runpy.run_path(str(directory / "repo-scan.py"))["scan"](root, False)
+    scan_ms = round((time.perf_counter() - before) * 1000)
+    before = time.perf_counter()
+    freshness = runpy.run_path(str(directory / "doc-freshness.py"))["freshness"](
+        root, bool(git.get("head")), git["changed_paths"])
+    freshness_ms = round((time.perf_counter() - before) * 1000)
+    handoff = handoff_state(root, roles["current_work"])
+    meta = handoff["metadata"]
+    anchor = meta.get("head", "")
+    reasons = []
+    if not git.get("branch") or meta.get("branch") != git["branch"]:
+        reasons.append("branch_missing_or_changed")
+    if not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", anchor):
+        reasons.append("missing_anchor")
+    elif anchor != git.get("head"):
+        if run_git(root, "merge-base", "--is-ancestor", anchor, "HEAD").returncode or run_git(
+                root, "diff", "--quiet", anchor, "HEAD", "--", ".",
+                ":(exclude,literal)" + roles["current_work"]["path"]).returncode:
+            reasons.append("base_changed")
+    if git["changed_paths"]:
+        reasons.append("inspect_local_edits")
+    if meta.get("rad_repo_handoff") != "2" or not all(meta.get(k) for k in ("active_task", "next_action")):
+        reasons.append("incomplete_handoff")
+    if freshness["trust"].get(roles["current_work"]["path"], {}).get("level") != "green":
+        reasons.append("check_age")
+    handoff["resume"] = "reconcile" if reasons else "ready"
+    handoff["reasons"] = reasons
     report = {
         "root": str(root),
         "profile": repository_profile(contract),
-        "git": git_state(root),
-        "handoff": handoff_state(root),
+        "schema": 1,
+        "setup": setup(root, git, roles),
+        "git": git,
+        "handoff": handoff,
         "repo_scan": scan,
         "freshness": freshness,
     }
@@ -117,7 +119,7 @@ def main(argv: list[str]) -> int:
         return 2
     try:
         report = snapshot(root)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
         if args.json:
             print(json.dumps({"root": str(root), "error": str(error)}, indent=2))
         else:
@@ -126,7 +128,7 @@ def main(argv: list[str]) -> int:
     if args.json:
         print(json.dumps(report, indent=2))
     else:
-        state = "clean" if report["git"].get("clean") else "dirty"
+        state = {True: "clean", False: "dirty", None: "unknown"}[report["git"]["clean"]]
         print(f"{report['git'].get('branch') or '(no branch)'} {state}")
     return 0
 

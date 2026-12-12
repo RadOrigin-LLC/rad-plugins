@@ -31,9 +31,14 @@ Use the conversation only for validation output that ran during this session. If
 
 ## 2. Refresh the handoff
 
-Use `../../templates/handoff.md` as the shape.
+Resolve every document through setup.documents. A mapped role overrides the default
+path throughout this procedure. Never write a read-only role or replace a missing
+mapping. For read-only current work, return the draft in chat or use an assigned
+task note. For multiple writers follow ../../references/sessions.md. Only the integrator
+updates the shared file. Preserve the starting handoff.hash before drafting.
+Use `../../templates/handoff.md` as the shape for a RAD handoff only.
 
-Edit the current handoff instead of replacing useful content with a shorter summary. Keep accurate reconstruction detail. Update stale facts and remove repeated history.
+Draft an update to the current handoff instead of replacing useful content with a shorter summary. Keep accurate reconstruction detail. Update stale facts and remove repeated history.
 
 The normal target is 60 lines. If the active work needs more detail, link to the current file under `docs/initiatives/`. When no approved initiative holds the detail, preserve the useful handoff content and report the size note. Do not create a new status or resume document.
 
@@ -65,7 +70,9 @@ wrapup may ask once for all real candidates. Design-system decisions belong in
 
 ### Normal `wrapup`
 
-Write the handoff and leave repository changes uncommitted.
+For all modes save the reviewed handoff through the local publish operation in
+../../references/sessions.md with the starting hash. Do not edit the target directly.
+On conflict keep both drafts and stop before committing. Normal wrapup leaves changes uncommitted.
 
 ### `wrapup and commit`
 
@@ -87,7 +94,7 @@ Run this only when the user asks for a full wrapup or the repository profile is 
   Name a RAD Plan skill only when the exact skill is in the current available-skill
   list. Otherwise, report the need without naming RAD Plan. Invoke it only when the
   owner asks or accepts the suggestion.
-- Run the cheap `repo-scan.py` hygiene check. Report findings without fixing them.
+- Run the read-only `repo-scan.py --no-record` hygiene check. Report findings without fixing them.
 
 ## Closure report
 

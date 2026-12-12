@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from repo_context import documents
 import argparse
 import json
 import re
@@ -14,10 +15,6 @@ ENTRY_RE = re.compile(r"^\s*-\s*(\d{4}-\d{2}-\d{2})\s*·\s*(.*)$")
 FIELD_RE = re.compile(r"^\[([^\]:]+)(?::\s*([^\]]+))?\]\s*")
 WORD_RE = re.compile(r"[a-z0-9][a-z0-9._/-]*", re.IGNORECASE)
 INACTIVE = {"deprecated", "superseded"}
-MEMORY_FILES = (
-    ("docs/decisions.md", "decision"),
-    ("docs/lessons.md", "lesson"),
-)
 
 
 def normalize_words(value: str) -> list[str]:
@@ -60,16 +57,26 @@ def parse_entry(path: str, line_number: int, kind: str, line: str) -> dict | Non
 
 def load_records(root: Path) -> list[dict]:
     records: list[dict] = []
-    for relative, kind in MEMORY_FILES:
-        path = root / relative
-        if not path.is_file():
-            continue
-        for number, line in enumerate(
-            path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
-        ):
-            record = parse_entry(relative, number, kind, line)
-            if record:
-                records.append(record)
+    roles = documents(root)
+    for kind in ("decision", "lesson"):
+        role = roles[kind + "s"]
+        source = root / role["path"]
+        files = sorted(source.rglob("*.md")) if source.is_dir() else [source]
+        for path in files:
+            if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
+                continue
+            relative = path.relative_to(root).as_posix()
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            for number, line in enumerate(lines, 1):
+                record = parse_entry(relative, number, kind, line)
+                if record:
+                    records.append(record)
+                elif role["mapped"] and line.strip():
+                    records.append({"id": None, "type": kind, "date": "", "scope": "repo",
+                                    "status": "candidate", "source": relative, "verified": None,
+                                    "stale_after": "unknown", "stale": False, "supersedes": None,
+                                    "text": line.strip()[:500], "path": relative, "line": number,
+                                    "typed": False})
     return records
 
 

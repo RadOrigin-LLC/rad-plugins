@@ -40,6 +40,7 @@ No third-party dependencies. Python 3.8+.
 
 from __future__ import annotations
 
+from repo_context import documents, DEFAULTS
 import argparse
 import json
 import re
@@ -121,34 +122,35 @@ def tracked_paths(path: Path) -> list[str]:
         return None
 
 
-def doc_state(root: Path, doc: str) -> dict:
+def doc_state(root: Path, doc: str, dirty_paths=None) -> dict:
     """Gather the git facts for one doc."""
     path = root / doc
-    state: dict = {"path": doc, "exists": path.is_file()}
+    state: dict = {"path": doc, "exists": path.exists()}
     if not state["exists"]:
         return state
 
-    paths = tracked_paths(path)
+    paths = tracked_paths(path) if path.is_file() else []
     state["tracked_paths"] = paths
     state["missing_tracked_paths"] = [
         tracked for tracked in paths if not (root / tracked).exists()
     ]
 
-    last_hash = git(root, "log", "-1", "--format=%H", "--", doc)
+    last = git(root, "log", "-1", "--format=%H %cI", "--", doc)
+    last_hash, _, date = (last or "").partition(" ")
     if not last_hash:
         state["tracked"] = False  # never committed (or no git history)
         return state
     state["tracked"] = True
-    state["last_commit_date"] = git(root, "log", "-1", "--format=%cI", "--", doc)
+    state["last_commit_date"] = date
 
     # Code-touching commits since this doc last changed (excludes all .md churn).
     count = git(root, "rev-list", "--count", f"{last_hash}..HEAD",
                 "--", ".", ":(exclude)*.md")
-    state["code_commits_since"] = int(count) if count and count.isdigit() else 0
+    state["code_commits_since"] = int(count) if count and count.isdigit() else None
 
     # All commits since this doc last changed — the trust report's commits-behind.
     behind = git(root, "rev-list", "--count", f"{last_hash}..HEAD")
-    state["commits_behind"] = int(behind) if behind and behind.isdigit() else 0
+    state["commits_behind"] = int(behind) if behind and behind.isdigit() else None
 
     existing_paths = [tracked for tracked in paths if (root / tracked).exists()]
     if existing_paths:
@@ -156,16 +158,17 @@ def doc_state(root: Path, doc: str) -> dict:
             root, "rev-list", "--count", f"{last_hash}..HEAD", "--", *existing_paths
         )
         state["tracked_commits_since"] = (
-            int(tracked_count) if tracked_count and tracked_count.isdigit() else 0
+            int(tracked_count) if tracked_count and tracked_count.isdigit() else None
         )
     else:
         state["tracked_commits_since"] = 0
 
     # Uncommitted edit in flight counts as "being kept fresh right now".
-    porcelain = git(root, "status", "--porcelain", "--", doc)
+    porcelain = (any(p == doc or p.startswith(doc + "/") for p in dirty_paths)
+                 if dirty_paths is not None else git(root, "status", "--porcelain", "--", doc))
     state["dirty"] = bool(porcelain)
 
-    stamp = UPDATED_STAMP.search(path.read_text(encoding="utf-8", errors="replace"))
+    stamp = UPDATED_STAMP.search(path.read_text(encoding="utf-8", errors="replace")) if path.is_file() else None
     if stamp:
         state["updated_stamp"] = stamp.group(1)
     return state
@@ -212,7 +215,7 @@ def judge(root: Path, states: dict[str, dict]) -> list[dict]:
     ho = states.get(HANDOFF, {})
     if ho.get("tracked"):
         behind = ho.get("commits_behind", 0)
-        if behind >= HANDOFF_YELLOW_COMMITS and not ho.get("dirty"):
+        if behind is not None and behind >= HANDOFF_YELLOW_COMMITS and not ho.get("dirty"):
             days = days_behind_head(root, ho.get("last_commit_date"))
             sev = "HIGH" if (behind >= HANDOFF_RED_COMMITS
                              or (days is not None and days >= HANDOFF_HIGH_DAYS)) else "MEDIUM"
@@ -233,6 +236,8 @@ def judge(root: Path, states: dict[str, dict]) -> list[dict]:
         if not st.get("tracked") or st.get("dirty"):
             continue
         n = st.get("code_commits_since", 0)
+        if n is None:
+            continue
         if n >= th["medium"]:
             sev = "MEDIUM"
         elif n >= th["low"]:
@@ -258,7 +263,9 @@ def trust_report(states: dict[str, dict]) -> dict:
             continue
         behind = st.get("commits_behind") if st.get("tracked") else None
         entry: dict = {"commits_behind": behind}
-        if doc in APPEND_ONLY:
+        if behind is None:
+            entry["level"] = "unknown"
+        elif doc in APPEND_ONLY:
             entry["level"] = "append-only"
         elif doc == HANDOFF:
             if st.get("dirty") or behind is None or behind <= 3:
@@ -297,6 +304,32 @@ def render_text(report: dict) -> str:
     return "\n".join(lines)
 
 
+def freshness(root, has_history=None, dirty_paths=None):
+    roles = documents(root)
+    mapped = {DEFAULTS[k]: v["path"] for k, v in roles.items()}
+    if has_history is None:
+        has_history = git(root, "rev-parse", "HEAD") is not None
+    states = {doc: doc_state(root, mapped.get(doc, doc), dirty_paths) for doc in CORE_DOCS}
+    # Shelf docs join the trust block only when they exist — a missing shelf doc is
+    # normal (its trigger hasn't fired), never a finding.
+    for doc in APPEND_ONLY + CROSS_CHECKED:
+        if (root / mapped.get(doc, doc)).exists():
+            states[doc] = doc_state(root, mapped.get(doc, doc), dirty_paths)
+    findings = judge(root, states) if has_history else []
+
+    for finding in findings:
+        original = finding["path"]
+        finding["path"] = mapped.get(original, original)
+        finding["summary"] = finding["summary"].replace(original, finding["path"])
+    return {
+        "git_history": has_history,
+        "severity": overall(findings) if has_history else "unknown",
+        "findings": findings,
+        "trust": {mapped.get(k, k): v for k, v in trust_report(states).items()} if has_history else {},
+        "docs": {mapped.get(k, k): v for k, v in states.items()},
+    }
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -310,22 +343,7 @@ def main(argv: list[str]) -> int:
         print(f"error: not a directory: {root}", file=sys.stderr)
         return 2
 
-    has_history = git(root, "rev-parse", "HEAD") is not None
-    states = {doc: doc_state(root, doc) for doc in CORE_DOCS}
-    # Shelf docs join the trust block only when they exist — a missing shelf doc is
-    # normal (its trigger hasn't fired), never a finding.
-    for doc in APPEND_ONLY + CROSS_CHECKED:
-        if (root / doc).is_file():
-            states[doc] = doc_state(root, doc)
-    findings = judge(root, states) if has_history else []
-
-    report = {
-        "git_history": has_history,
-        "severity": overall(findings) if has_history else "unknown",
-        "findings": findings,
-        "trust": trust_report(states) if has_history else {},
-        "docs": states,
-    }
+    report = freshness(root)
     print(json.dumps(report, indent=2) if args.json else render_text(report))
     return 0
 

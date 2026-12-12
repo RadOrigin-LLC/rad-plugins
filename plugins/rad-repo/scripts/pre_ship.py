@@ -8,12 +8,13 @@ import fnmatch
 import json
 import re
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
 from repo_contract import (
     all_instruction_files,
-    approved_validation_fingerprint,
+    approved_validation_fingerprints, changes,
     load_contract,
     validation_fingerprint,
     validation_plan,
@@ -42,9 +43,10 @@ def run_git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedP
     )
 
 
-def staged_paths(root: Path) -> list[str]:
-    result = run_git(root, "-c", "core.quotepath=false", "diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR")
-    return [item.decode("utf-8", errors="replace") for item in result.stdout.split(b"\0") if item]
+def evidence(root: Path) -> dict:
+    base = run_git(root, "rev-parse", "--verify", "HEAD", check=False)
+    return {"base": base.stdout.decode().strip() or None,
+            "tree": run_git(root, "write-tree").stdout.decode().strip()}
 
 
 def staged_blob(root: Path, path: str) -> bytes:
@@ -91,7 +93,7 @@ def is_protected_path(path: str, allowed_patterns: list[str]) -> bool:
     )
 
 
-def scan_staged(root: Path, config: dict, allow_contract_change: bool = False) -> tuple[list[str], list[dict]]:
+def scan_staged(root: Path, config: dict, inventory: dict, allow_contract_change: bool = False) -> tuple[list[str], list[dict]]:
     shipping = config.get("shipping", {})
     if not isinstance(shipping, dict):
         raise ValueError("shipping config must be an object")
@@ -106,14 +108,16 @@ def scan_staged(root: Path, config: dict, allow_contract_change: bool = False) -
     if not isinstance(allowed_patterns, list) or not all(isinstance(item, str) for item in allowed_patterns):
         raise ValueError("shipping.allow_protected_paths must be a list of strings")
 
-    paths = staged_paths(root)
+    paths = inventory["staged"]
     findings: list[dict] = []
     for path in paths:
-        if not allow_contract_change and (Path(path).name == "AGENTS.md" or path == ".rad-repo.json"):
+        if not allow_contract_change and (Path(path).name in {"AGENTS.md", "AGENTS.override.md"} or path == ".rad-repo.json"):
             findings.append({
                 "kind": "contract_change", "path": path,
                 "message": "repository contract changed; review it and rerun with --allow-contract-change",
             })
+            continue
+        if path in inventory["deleted"]:
             continue
         if is_protected_path(path, allowed_patterns):
             findings.append({"kind": "protected_path", "path": path, "message": "protected credential path is staged"})
@@ -172,14 +176,24 @@ def main() -> int:
     parser.add_argument("root", nargs="?", default=".")
     parser.add_argument("--config", type=Path)
     parser.add_argument("--run-validation", action="store_true")
+    parser.add_argument("--isolated", action="store_true", help="validate a temporary checkout of the index")
     parser.add_argument("--allow-contract-change", action="store_true")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
     try:
+        if (root / ".rad-repo-manager.json").exists() and not (root / ".rad-repo.json").exists():
+            raise ValueError("review legacy config with repo-session.py migrate before shipping")
         contract = load_contract(root, args.config)
-        paths, findings = scan_staged(root, contract.config, args.allow_contract_change)
+        proof = evidence(root)
+        inventory = changes(root)
+        paths, findings = scan_staged(root, contract.config, inventory, args.allow_contract_change)
+        if not paths:
+            findings.append({"kind": "empty", "path": None, "message": "nothing staged"})
+        if inventory["unstaged"] or inventory["conflicts"]:
+            findings.append({"kind": "mixed_checkout", "path": None,
+                             "message": "unstaged tracked differences or conflicts, validation withheld"})
         for path in dirty_contract_files(root):
             findings.append({
                 "kind": "contract_dirty",
@@ -199,7 +213,7 @@ def main() -> int:
             plan = validation_plan(contract, paths)
             commands = [entry["command"] for entry in plan["commands"]]
             fingerprint = validation_fingerprint(plan)
-            trusted = approved_validation_fingerprint(root) == fingerprint
+            trusted = fingerprint in approved_validation_fingerprints(root)
             validation_contract = {
                 "commands": plan["commands"],
                 "allow_empty": plan["allow_empty"],
@@ -222,6 +236,13 @@ def main() -> int:
                     "kind": "validation_untrusted", "path": None,
                     "message": "validation commands are not approved in this clone; review repo-doctor.py output and approve the exact command set",
                 })
+            elif commands and args.isolated:
+                with tempfile.TemporaryDirectory(prefix="rad-index-") as directory:
+                    prefix = Path(directory).as_posix() + "/"
+                    run_git(root, "checkout-index", "--all", "--ignore-skip-worktree-bits", "--prefix=" + prefix)
+                    if evidence(root) != proof:
+                        raise ValueError("index changed during isolated checkout")
+                    validation = run_validation(Path(directory), commands)
             elif commands:
                 validation = run_validation(root, commands)
         failed = next((item for item in validation if item["returncode"] != 0), None)
@@ -230,7 +251,13 @@ def main() -> int:
                 "kind": "validation_failed", "path": None,
                 "message": f"command failed: {failed['command']}",
             })
+        if not findings and (proof != evidence(root) or changes(root) != inventory):
+            findings.append({"kind": "changed", "path": None,
+                             "message": "checkout changed during review, repeat validation"})
         report = {
+            "evidence": proof,
+            "validation_location": "index_copy" if args.isolated else "working_tree",
+            "changes": inventory,
             "staged_paths": paths,
             "risk": risk_level(paths, contract.config),
             "findings": findings,

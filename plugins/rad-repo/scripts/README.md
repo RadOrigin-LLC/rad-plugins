@@ -7,10 +7,10 @@ reports remain evidence for human or agent judgment.
 
 ### `repo_contract.py`
 
-Discovers root and scoped `AGENTS.md` files, excludes dependency, build, worktree,
+Discovers root and scoped `AGENTS.md` files and nonempty `AGENTS.override.md` overrides, excludes dependency, build, worktree,
 template, and fixture trees plus out-of-repository symlinks, parses labeled validation commands, records each command
 source, and merges optional global or path-scoped commands from `.rad-repo.json`.
-Every configured scope target must exist. When `allow_empty` is false, the JSON
+Use --staged for the shipping scope in doctor. Interactive diagnosis includes untracked and unstaged paths. Every configured scope target must exist. When `allow_empty` is false, the JSON
 plan reports and blocks every changed path that has no matching command.
 
 ```bash
@@ -21,19 +21,20 @@ python repo_contract.py <project-dir> src/app.py --json
 
 Shows profile, path scopes, validation command sources, command fingerprint, local
 approval state, document-model version, and packaged resource state. `--approve`
-writes only the reviewed fingerprint to local Git settings. It never runs validation.
+adds the reviewed fingerprint to local Git settings. It never runs validation.
 
 ```bash
 python repo-doctor.py <project-dir> --json
-python repo-doctor.py <project-dir> --approve --json
+python repo-doctor.py <project-dir> --staged --json
 ```
 
 ### `pre_ship.py`
 
-Inspects staged Git blobs rather than untrusted working-tree copies. It blocks
-protected paths, high-confidence secret patterns, unexpected generated output, oversized files,
-unreviewed contract changes, unapproved commands, failed validation commands, and missing validation
-declarations unless `validation.allow_empty` is explicitly true.
+Checks staged content for protected paths, selected generated directories and file
+size. Secret patterns apply to blobs up to 1 MiB. Review the diff yourself.
+With `--run-validation`, missing checks block unless `validation.allow_empty` is true.
+Commands require approval and must pass. A scan without this flag runs no checks
+from the project.
 
 It also reports `risk`: `low` for docs-only changes, `high` when a path matches a built-in
 sensitive pattern (CI workflows, auth, billing, migrations, installers, deploy files) or
@@ -62,7 +63,7 @@ python repo-snapshot.py <project-dir> --json
 ### `memory-recall.py`
 
 Searches decisions and lessons by keyword and optional repository path. It returns
-five active records by default and marks stale or unverified evidence. It never writes.
+up to five matches by default. Mapped prose can produce unverified candidate lines. It never writes.
 
 ```bash
 python memory-recall.py <project-dir> "validation scope" --path src/api --json
@@ -115,10 +116,9 @@ orphan terminology. It never edits content and exits `0` with advisory findings.
 
 ## Configuration
 
-Copy `../templates/repo.json` to `.rad-repo.json`. The workflow profile defaults to
-`core`. JSON is validated;
-invalid modes, scopes, lists, command objects, or shipping values fail closed in the
-contract and pre-ship tools.
+Use [the template](../templates/repo.json) as a starting point for an optional
+`.rad-repo.json`. Preserve existing settings. The default profile is `core`.
+Each tool checks the settings it uses. Review the complete configuration manually.
 
 ## Tests
 
@@ -126,7 +126,20 @@ contract and pre-ship tools.
 python tests/run_all.py
 ```
 
-Each executable behavior has a focused regression file. Fixtures cover malformed
+Fixtures cover malformed
 Markdown, nested instructions and monorepos, Unicode and Windows-style paths,
 out-of-root symlinks, Git and no-history repositories, staged blobs, and configured
 exceptions.
+
+## Local sessions and migration
+
+See [coordination](../references/sessions.md) for claim, list, note, release and conditional
+publish. See [adoption](../skills/adopt/SKILL.md) for migrate and role mapping.
+Doctor supports --expect with --approve and --revoke with an exact fingerprint.
+Snapshot schema 1 groups paths under git.changes. The handoff resume verdict is separate
+from freshness. Run a detailed Git diff on demand. The gate reports base and tree hashes,
+includes removals and both sides of moves, and rejects mixed tracked checkouts.
+
+Use --run-validation --isolated for root-relative checks that work in a temporary
+index checkout. It excludes untracked files and has no Git metadata or preinstalled
+project dependencies. It is not a security sandbox. Mixed tracked edits still block.

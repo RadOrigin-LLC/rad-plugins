@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import hashlib
 import json
 import re
@@ -64,16 +65,12 @@ def load_contract(root: Path, config_path: Path | None = None) -> RepositoryCont
 def all_instruction_files(root: Path) -> list[Path]:
     root = root.resolve()
     files: list[Path] = []
-    for path in root.rglob("AGENTS.md"):
-        relative = path.relative_to(root)
-        if _is_ignored_instruction_path(relative):
-            continue
-        try:
-            path.resolve().relative_to(root)
-        except (OSError, ValueError):
-            continue
-        if path.is_file():
-            files.append(path)
+    for directory, dirs, names in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in IGNORED_INSTRUCTION_DIRS]
+        for name in ("AGENTS.md", "AGENTS.override.md"):
+            path = Path(directory) / name
+            if name in names and path.resolve().is_relative_to(root) and path.is_file():
+                files.append(path)
     return sorted(files)
 
 
@@ -103,6 +100,13 @@ def applicable_instruction_files(root: Path, target: str | Path) -> list[Path]:
         candidate_relative = path.relative_to(root)
         if _is_ignored_instruction_path(candidate_relative):
             continue
+        override = path.with_name("AGENTS.override.md")
+        if not override.resolve().is_relative_to(root):
+            raise ValueError(f"instruction outside repository: {override}")
+        if override.is_file() and override.read_bytes().strip():
+            path = override
+        if not path.resolve().is_relative_to(root):
+            raise ValueError(f"instruction outside repository: {path}")
         if path.is_file():
             applicable.append(path)
     return applicable
@@ -119,7 +123,7 @@ def commands_from_instruction(path: Path) -> list[str]:
     )
     for candidate in candidates:
         command = candidate.strip()
-        if command and command.lower() not in PLACEHOLDER_COMMANDS and command not in commands:
+        if command and not command.startswith("<") and command.lower() not in PLACEHOLDER_COMMANDS and command not in commands:
             commands.append(command)
     return commands
 
@@ -217,26 +221,40 @@ def validation_fingerprint(plan: dict) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
-def approved_validation_fingerprint(root: Path) -> str | None:
-    result = subprocess.run(
-        ["git", "config", "--local", "--get", APPROVAL_KEY],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    value = result.stdout.strip()
-    return value or None
+def approved_validation_fingerprints(root: Path) -> set[str]:
+    result = subprocess.run(["git", "config", "--local", "--get-all", APPROVAL_KEY],
+                            cwd=root, capture_output=True, text=True)
+    return set(result.stdout.splitlines()) if not result.returncode else set()
 
 
 def approve_validation_fingerprint(root: Path, fingerprint: str) -> None:
-    subprocess.run(
-        ["git", "config", "--local", APPROVAL_KEY, fingerprint],
-        cwd=root,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
+    if fingerprint not in approved_validation_fingerprints(root):
+        subprocess.run(["git", "config", "--local", "--add", APPROVAL_KEY, fingerprint],
+                       cwd=root, check=True, capture_output=True)
+
+
+def changes(root: Path) -> dict:
+    # Split moves into deletion + addition so both scopes and risk rules apply.
+    raw = subprocess.check_output(["git", "status", "--porcelain=v1", "-z",
+                                   "--no-renames", "--untracked-files=all"], cwd=root)
+    groups = {"staged": [], "deleted": [], "unstaged": [], "untracked": [], "conflicts": []}
+    for item in raw.decode("utf-8").split("\0"):
+        if not item:
+            continue
+        code, path = item[:2], item[3:]
+        if code == "??":
+            groups["untracked"].append(path)
+            continue
+        if "U" in code or code in {"AA", "DD"}:
+            groups["conflicts"].append(path)
+        if code[0] != " ":
+            groups["staged"].append(path)
+        if code[0] == "D":
+            groups["deleted"].append(path)
+        if code[1] != " ":
+            groups["unstaged"].append(path)
+    groups["all"] = sorted(set().union(*groups.values()))
+    return groups
 
 
 def main() -> int:
@@ -252,7 +270,7 @@ def main() -> int:
         paths = args.paths or ["."]
         plan = validation_plan(contract, paths)
         fingerprint = validation_fingerprint(plan)
-        approved = approved_validation_fingerprint(contract.root)
+        approved = approved_validation_fingerprints(contract.root)
         report = {
             "profile": plan["profile"],
             "instruction_map": plan["instruction_map"],
@@ -264,7 +282,7 @@ def main() -> int:
             "validation_trusted": (
                 not plan["commands"] and plan["allow_empty"]
             ) or (
-                bool(plan["commands"]) and approved == fingerprint
+                bool(plan["commands"]) and fingerprint in approved
             ),
         }
     except ValueError as error:

@@ -13,7 +13,7 @@ The current catalog has 7 plugins and 40 skills. Each plugin targets the publish
 | [RAD Plugin Converter](plugins/rad-plugin-converter/) | 1.2.4 | Authors creating, auditing, or converting plugin packages | Agent Plugins 1.0.0 checks, bounded conversions, and reviewed marketplace gates; local checks do not prove client runtime support |
 | [RAD Brainstorm](plugins/rad-brainstorm/) | 4.1.2 | One person who wants guided idea work before planning | Text-first ideation, source labels, separate evaluation, and a cheap proof step; no shared canvas or guarantee of useful ideas |
 | [RAD Plan](plugins/rad-plan/) | 7.1.2 | Solo builders and small teams planning one bounded release | Evidence-backed plans, rescue, replan, and review; it writes planning documents and does not implement code |
-| [RAD Repo](plugins/rad-repo/) | 3.3.0 | Repositories used across many coding-agent sessions | Repository context, typed recall, scoped checks, handoffs, and guarded Git shipping; checks cannot prove production health |
+| [RAD Repo](plugins/rad-repo/) | 3.5.0 | Solo developers and small teams returning to a Git project across coding sessions | Compare the current branch with saved notes, keep existing docs in place and review checks before pushing |
 | [RAD PARA](plugins/rad-para/) | 1.1.3 | People who keep local notes and projects in a PARA system | PARA guidance, read-only audits, summaries, output help, handoffs, and approved ledger-based file moves; no sync service |
 | [RAD Coolify](plugins/rad-coolify/) | 2.1.4 | Developers who manage self-hosted Coolify v4 deployments | Deployment guidance, local validators, and optional MCP actions; live actions need client setup, credentials, and user acceptance |
 | [RAD Writer](plugins/rad-writer/) | 0.2.1 | People drafting or editing prose with an AI agent | Operation-specific drafting and editing guidance that preserves supplied facts and voice; claim and publication review remain human work |
@@ -27,7 +27,7 @@ Their value comes from how those practices are joined and limited:
 - RAD Plugin Converter creates new dual-format packages and uses a standard migration inventory for existing packages. It keeps portable metadata separate from client files and checks skill and MCP configuration before writing changes. Its local checks catch format errors, not every runtime or client issue.
 - RAD Brainstorm uses familiar idea methods. Its specific focus is idea ownership: the user starts, each contribution has a source label, judgment happens later, and the result ends with a test threshold and stop signal.
 - RAD Plan resembles other planning assistants and spec templates. It adds bounded repository reading, one maintained plan, outcome coverage, safe recovery fields, rescue and replan paths, plus separate mechanical and judgment checks.
-- RAD Repo uses common repository instructions, handoffs, and Git checks. Its main difference is a small authority model and clone-local approval for repository validation commands.
+- RAD Repo helps a new session pick up unfinished work. It can flag a handoff from a different branch and save a next action. Task claims cover linked worktrees in one clone. See the [setup examples](plugins/rad-repo/README.md#start-with-one-request).
 - RAD PARA applies established second-brain methods. It puts setup, review, distillation, output assembly, and session continuity in one plugin, with approval required before a real folder reorganization.
 - RAD Coolify combines familiar deployment guidance with four file-based validators. Its review path runs those checks before it judges health endpoints, service relationships, and deployment intent. Live actions depend on a separate npm MCP package and client-managed credentials.
 - RAD Writer uses familiar editing practices. It separates drafting, rewriting, copyediting, proofreading, and review so the agent does not make broader changes than the request permits. It preserves supplied facts and flags missing support, but editing alone does not verify a claim.
@@ -76,7 +76,7 @@ The plugins do not require each other. Companion handoffs are conditional, requi
 | --- | --- |
 | Brainstorm -> Plan -> Repo | Brainstorm owns idea evidence. Plan owns the implementation plan. Repo owns repository execution. |
 | PARA Express -> Writer | PARA Express owns source-note gathering and the outline. Writer owns the accepted writing operation. |
-| Repo Ship -> Coolify Actions -> Repo Verify Release | Repo Ship owns the exact Git commit and push. Coolify Actions owns platform deployment. Repo Verify Release owns commit-to-production proof. |
+| Repo Ship -> Coolify Actions -> Repo Verify Release | Ship can commit and push reviewed work. Deployment is separate. Verify Release checks available evidence and may report that the revision is unverified. |
 | Plugin Converter Publish -> Repo Ship | Plugin Converter owns package and client release gates. Repo Ship can supply an approved repository Git contract. |
 
 ## Example requests
@@ -85,7 +85,7 @@ The plugins do not require each other. Companion handoffs are conditional, requi
 - "Create a new Agent Plugins 1.0.0 package with one starter skill."
 - "Run a quick brainstorm and let me give my ideas first."
 - "Create a full implementation plan from this repository."
-- "Run RAD Repo startup and show the next task."
+- "Run RAD Repo startup. Compare the handoff with this branch and show local changes. Keep it read-only."
 - "Audit this PARA folder without changing anything."
 - "Review this project for Coolify deployment risks."
 - "Proofread this report without changing its meaning or voice."

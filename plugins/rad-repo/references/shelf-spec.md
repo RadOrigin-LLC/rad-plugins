@@ -1,63 +1,37 @@
-# The shelf spec — the single source for the doc model
+# Default project documents
 
-This file is THE contract. Every skill in this plugin, rad-plan, rad-brainstormer,
-and any other tool that writes docs in a managed repo conforms to what's written here.
-Skills reference this file; they never restate it. The repo itself carries a ~10-line
-summary (the doc-model block in `AGENTS.md`, stamped by `/rad-repo:repo-init`)
-so the contract travels with the repo across machines and harnesses.
-
-The idea in one sentence: **a closed system** — every kind of information has exactly
-one home, every home has exactly one update trigger, and nothing depends on anyone
-remembering anything.
+This reference describes the optional RAD layout. Project instructions and configured
+document roles take precedence over the suggested paths. Tools outside RAD Repo
+may use different conventions. Preserve existing documents unless the owner approves
+a specific change. Read-only sources stay read-only.
 
 ## The context stack
 
-Five layers, ordered by how often they're loaded. L0 + L1 together are ~1.5–2k tokens
-(a token is roughly ¾ of a word) — cheap enough to inject into every session.
-
-| Layer | File(s) | Role | Size budget | Loaded |
-|---|---|---|---|---|
-| L0 | root + scoped `AGENTS.md` | root defaults plus material subtree overlays | root ≤40 lines; scoped concise | `startup`, then by target path |
-| L1 | `docs/handoff.md` | state: where we are, what's next, the `## Deferred — do not re-raise` ledger | ≤60 lines | `startup`, `wrapup`, `ship` |
-| L2 | `docs/decisions.md` | settled decisions, append-only | 1 line each | checked before re-litigating |
-| L3 | `docs/prd.md`, `docs/plan.md`, `docs/initiatives/*.md` | direction plus approved finite migrations | none | when planning or executing that initiative |
-| L4 | `docs/archive/` | everything superseded | unbounded | never by default |
-
-**Convention:** the root `AGENTS.md` carries repository-wide defaults. A scoped
-`AGENTS.md` is allowed only where a subtree has materially different commands,
-constraints, ownership, or generated-code rules; the closest file wins and must not
-duplicate root facts. Root budgets are enforced by the mechanical scans (`repo-align`
-routes overflow down the stack — an L0 rule
-that's really a lesson goes to `docs/lessons.md`, durable handoff content goes
-to `plan.md`, and so on).
+Read applicable root and scoped instructions first (L0), then the current handoff
+or mapped work source (L1). Consult relevant decisions and lessons (L2) and plans
+or system references (L3) as needed. Retrieve archived history (L4) deliberately.
+The line budgets below are review signals for the default layout.
 
 ## Workflow profiles
 
-`core` is the default. It uses scoped instructions, one handoff, the executable
-contract, startup, wrapup, and ship. Deeper shelf files still remain valid and are
-read when the task needs them.
-
-`full` makes deeper document reconcile and alignment the normal default. A first
-`adopt` recommends one full pass, then routine work returns to core unless the owner
-sets `"profile": "full"` in `.rad-repo.json` or asks for full.
-
-Profiles change read depth. They do not create a second document model.
+The core profile is the default. Adoption starts with the active task and relevant
+files. Ask for a broader review if needed. Setting `"profile": "full"` in
+`.rad-repo.json` requests deeper reconciliation during wrapup.
 
 ## The shelf
 
-A **closed** set of reference docs. No doc exists until its trigger fires; every doc
-declares who updates it and when. Anything that isn't one of these kinds goes to
-`docs/archive/`, lives as a **satellite** (below), or doesn't get written.
+Use these paths when the project chooses the default layout. Create documents
+when needed. Keep existing project files in place during a first assessment.
 
 | File | Holds | Created when | Updated when / by | Freshness check |
 |---|---|---|---|---|
-| `docs/decisions.md` | settled choices + one-line why; existing ADR systems can remain linked satellites | first decision | anyone appends; never edited | append-only = never stale |
+| `docs/decisions.md` | settled choices + one-line why; existing ADR systems can remain linked satellites | first decision | anyone appends; never edited | check status and source before reuse |
 | `docs/ideas.md` | ideas, pivots, cut features — the parking lot | first idea | anyone appends; `/rad-plan:replan` annotates rejections | consumed at `/rad-plan:replan` |
 | `docs/lessons.md` | mistakes worth remembering; doubles as a learning journal | first lesson | wrapup question appends | append-only |
 | `docs/design.md` | **sole source of the design system**: brand, UI tokens, layout/visual specs | UI work begins | when a visual/design decision is settled — recorded here, not in decisions.md | align cross-check |
 | `docs/architecture.md` | how the system hangs together (1 page + diagram) | repo gains >1 moving part | when a decisions.md entry touches structure; align nudges | align cross-check |
-| `docs/api.md` | endpoint inventory | repo exposes an API **now** (not "Later") | route change | **mechanical**: align diffs routes in code vs the doc |
-| `docs/handoff.md` | state + deferred ledger | repo-init | refreshed by wrapup/ship only | ≤3 commits behind in startup trust report |
+| `docs/api.md` | endpoint inventory | repo exposes an API **now** (not "Later") | route change | compare documented routes with implementation during review |
+| `docs/handoff.md` | state + deferred ledger | first handoff | refreshed by wrapup/ship | ≤3 commits behind in startup trust report |
 | `docs/prd.md` | goal + releases, owner's voice, plain language | `/rad-plan:plan` interview | owner, at replan boundaries | reviewed at replan |
 | `docs/plan.md` | milestones + tasks | `/rad-plan:plan` | planner only (`/plan`, `/replan`) | re-baselined per milestone |
 
@@ -189,41 +163,29 @@ Brainstorm output inside a repo uses none of the ladder terms (vocabulary quaran
 
 ## One writer per file
 
-One format authority for everything (this file), exactly one writing authority per
-file:
+Suggested ownership for projects using the default layout. These conventions do
+not restrict filesystem access. A planner is optional.
 
 | File | Format authority | Content written by | Everyone else |
 |---|---|---|---|
-| AGENTS.md | repo-manager | repo-manager (operational); planner *proposes* the stack block, owner applies | proposes |
-| prd.md | repo-manager (headings) | owner, via the planner interview | proposes edits |
-| plan.md | repo-manager (vocabulary) | planner (`/plan`, `/replan`) only | reads |
-| initiatives/*.md | repo-manager | initiative owner; align verifies lifecycle metadata | reads |
-| decisions.md / ideas.md / lessons.md | repo-manager | anyone **appends**; no one edits | — |
-| design.md | repo-manager | agent proposes, owner approves; sole design-system authority | reads, never duplicates |
-| handoff.md | repo-manager | wrapup/ship only | reads |
-| architecture.md / api.md | repo-manager | planner seeds; decisions/align maintain | proposes |
+| AGENTS.md | RAD Repo | RAD Repo (operational); planner *proposes* the stack block, owner applies | proposes |
+| prd.md | RAD Repo (headings) | owner, via the planner interview | proposes edits |
+| plan.md | RAD Repo (vocabulary) | planner (`/plan`, `/replan`) only | reads |
+| initiatives/*.md | RAD Repo | initiative owner; align verifies lifecycle metadata | reads |
+| decisions.md / ideas.md / lessons.md | RAD Repo | anyone **appends**; no one edits | — |
+| design.md | RAD Repo | agent proposes, owner approves; sole design-system authority | reads, never duplicates |
+| handoff.md | RAD Repo | wrapup/ship only | reads |
+| architecture.md / api.md | RAD Repo | planner seeds; decisions/align maintain | proposes |
 
-Each tool polices *format* in the other's lane, never *substance*: align lints
-plan.md's vocabulary and stamps but flags content issues to `/rad-plan:replan`
-rather than fixing them. rad-brainstormer never writes `docs/design.md`; it routes
-rejected/parked ideas to `docs/ideas.md` with a one-line why.
+When reviewing documents, separate formatting suggestions from changes in product
+intent. Keep local rules and ask before moving or rewriting owner content.
 
 ## The enforcement ladder
 
-Instructions come in four strengths. Most systems fail by putting everything at the
-weakest level.
-
-| Level | Mechanism | Ignorable? | Capacity |
-|---|---|---|---|
-| 1 | **Mechanical check** — code measures it, the agent doesn't guess | no | targeted validators |
-| 2 | **Injected rule** — always in context (L0) | rarely | **≤7 hard rules** |
-| 3 | **Skill** — loaded when invoked | if not invoked | the commands |
-| 4 | **Reference doc** — read on demand | easily | everything else |
-
-**Promotion rule:** an instruction violated or repeated twice gets promoted one level
-(chat -> L0 rule; L0 rule -> mechanical check when it can be measured).
-**Demotion:** a rule never violated in months moves down to a referenced
-guardrails file or the archive.
+Use checks for rules that can be measured. Keep frequently needed instructions
+in the relevant instruction file, procedures in skills and longer explanations in
+reference documents. Clients vary in which files they load. A local check can
+block the RAD shipping workflow only when that workflow runs.
 
 **Rules audit** (a `repo-align` capability, run on request or when AGENTS.md exceeds
 its 40-line budget): classify each existing rule by evidence — violated + mechanical
@@ -232,39 +194,24 @@ referenced guardrails file. Propose-only; the owner decides every move.
 
 ## The interaction contract
 
-Stamped into every repo's L0 so every harness inherits the same personality:
-
-1. **Hard gates** — block-and-ask *only* for irreversible or expensive actions: prod
-   data, auth, payments, deletes, publishing, plus the owner's protected-changes
-   list. Nothing else blocks.
-2. **Challenge once, then commit** — on any pivot or risky choice (including
-   reversing the owner's own plan), give one honest, short assessment: what changes,
-   what it costs or orphans, a recommendation. If the owner confirms, it becomes a
-   decision: log it to decisions.md, execute fully, never relitigate, no hedging.
-   Real opinion before the decision; total commitment after it. No reflexive praise
-   before it, either.
-3. **The pressure valve** — mid-session ideas and pivots append to `ideas.md` in
-   seconds, block nothing, and get a fair hearing at the next `/rad-plan:replan`.
-   Pivots are cheap *because* they're recorded.
-4. **Optional skill routing:** name a RAD Plan skill only when current evidence needs
-   that exact workflow and the skill appears in the current available-skill list.
-   When it is unavailable, report the planning need in plain language. Never invoke
-   it from a suggestion unless the owner asks for it or accepts the suggestion.
-
-Formula: **freedom to decide, obligation to record.**
+Follow the project's instructions and the scope the user authorized. Explain
+material risks and obtain approval for protected operations. Save confirmed
+decisions only when the destination is writable. Suggest a companion skill only
+if available and relevant. Wait for the user's acceptance before invoking it.
 
 ## Size budgets & trust thresholds
 
 | Check | Budget / threshold | Checked by |
 |---|---|---|
-| AGENTS.md (L0) | ≤40 lines | `repo-scan.py` (every session) |
-| handoff.md (L1) | ≤60 lines | `repo-scan.py` (every session) |
+| AGENTS.md (L0) | ≤40 lines | `repo-scan.py` when invoked |
+| handoff.md (L1) | ≤60 lines | `repo-scan.py` when invoked |
 | handoff commits-behind | 0–3 green · 4–10 yellow (nudge a quick wrapup) · >10 red (recommend align first) | `doc-freshness.py` trust report |
 | prd/plan commits-behind | informational — reviewed at replan boundaries | `doc-freshness.py` trust report |
-| decisions/ideas/lessons | append-only — never stale | — |
+| decisions/ideas/lessons | append-only, check individual records | — |
 
-"Commits-behind" = commits on HEAD since the doc's last modifying commit. Mechanical,
-measured by code, not by anyone's memory.
+The count measures commits on HEAD since the last edit to the document in Git.
+Missing history can leave age unknown. An in-progress edit may show green.
+Check the branch, local changes and resume verdict separately.
 
 ## Domain authority — resolving contradictions
 

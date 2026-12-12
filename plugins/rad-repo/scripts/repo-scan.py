@@ -38,6 +38,8 @@ No third-party dependencies. Python 3.8+.
 
 from __future__ import annotations
 
+from repo_context import documents
+from repo_contract import all_instruction_files
 import argparse
 import json
 import re
@@ -48,7 +50,7 @@ CORE_DOCS = ("docs/prd.md", "docs/plan.md", "docs/handoff.md")
 
 # Root-level .md files that are normal project furniture — never "floating".
 ALLOWED_ROOT = {
-    "AGENTS.md", "README.md", "LICENSE.md",
+    "AGENTS.md", "AGENTS.override.md", "GEMINI.md", "CLAUDE.md", "README.md", "LICENSE.md",
     "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md", "CHANGELOG.md",
 }
 
@@ -95,7 +97,7 @@ def find_floating(root: Path) -> list[str]:
     if docs.is_dir():
         allowed = {Path(c).name for c in CORE_DOCS} | ALLOWED_DOCS
         for p in sorted(docs.glob("*.md")):
-            if p.name not in allowed:
+            if p.name not in allowed and p.stem.lower() != "runbook":
                 floating.append(f"docs/{p.name}")
 
     return floating
@@ -143,13 +145,7 @@ def line_count(root: Path, rel: str) -> int | None:
 
 def find_instruction_files(root: Path) -> list[str]:
     """Return root and scoped AGENTS.md files, excluding dependencies and output."""
-    found: list[str] = []
-    for path in root.rglob("AGENTS.md"):
-        relative = path.relative_to(root)
-        if any(part in IGNORED_INSTRUCTION_DIRS for part in relative.parts[:-1]):
-            continue
-        found.append(relative.as_posix())
-    return sorted(found)
+    return [p.relative_to(root.resolve()).as_posix() for p in all_instruction_files(root)]
 
 
 def parse_frontmatter(text: str) -> dict[str, str]:
@@ -215,11 +211,13 @@ def save_state(root: Path, state: dict) -> None:
 
 
 def scan(root: Path, record: bool) -> dict:
-    floating = find_floating(root)
+    roles = documents(root)
+    mapped = {v["path"] for v in roles.values()}
+    floating = [p for p in find_floating(root) if p not in mapped]
     inbox = count_inbox(root)
     active = declared_active_count(root)
     agents_lines = line_count(root, "AGENTS.md")
-    handoff_lines = line_count(root, "docs/handoff.md")
+    handoff_lines = None if roles["current_work"]["mapped"] else line_count(root, "docs/handoff.md")
     instruction_files = find_instruction_files(root)
     initiative_findings = validate_initiatives(root)
 
