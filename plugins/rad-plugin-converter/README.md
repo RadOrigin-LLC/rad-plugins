@@ -4,7 +4,7 @@ RAD Plugin Converter is itself an Agent Plugins 1.0.0 package. It creates, audit
 
 It is for plugin authors who need to move a Claude Code, Codex, mixed, legacy, or standalone Agent Skill package toward the portable format. It does not convert an ordinary application repository into a plugin.
 
-The Agent Plugins 1.0.0 specification is published. Agent Plugins 1.1.0 is a working draft. This package pins its checks to version 1.0.0.
+This package checks against Agent Plugins 1.0.0. A passing check applies to that version.
 
 ## Skills
 
@@ -38,18 +38,23 @@ The converter can infer `stdio` for a legacy MCP entry with an executable comman
 
 ## Local commands
 
+Run these examples from `plugins/rad-plugin-converter` in a marketplace checkout. Adjust the sample paths to match your files. Choose an empty or unused target directory outside the source package.
+
 ```powershell
-python .\scripts\rad_plugin_converter.py create <plugin-name> --target <new-package-root> --description "<purpose>" --author "<publisher>" --json
-python .\scripts\rad_plugin_converter.py audit <package-root> --json
-python .\scripts\rad_plugin_converter.py convert <package-root> --in-place --json
-python .\scripts\rad_plugin_converter.py convert <claude-source> --target <new-package-root> --json
-python .\scripts\rad_plugin_converter.py marketplace <marketplace-root> --json
-python .\scripts\rad_plugin_converter.py marketplace <marketplace-root> --apply --json
+$scriptPath = '.\scripts\rad_plugin_converter.py'
+$source = 'C:\work\my-plugin'
+$target = 'C:\work\converted-plugin'
+$marketplace = '..\..'
+python "$scriptPath" audit "$source" --json
+python "$scriptPath" create demo-plugin --target 'C:\work\demo-plugin' --description 'Review project notes' --author 'Example' --dry-run --json
+python "$scriptPath" convert "$source" --target "$target" --dry-run --json
+python "$scriptPath" marketplace "$marketplace" --json
+python "$scriptPath" marketplace "$marketplace" --dry-run --json
 ```
 
-Add `--dry-run` to `create`, `convert`, or `marketplace` to list planned paths without writing files. Human-readable output labels these paths as `Planned`.
+Review the preview before writing. For `create` and `convert`, remove `--dry-run` only after approval. For a Codex package you want to update in place, replace `--target "$target"` with `--in-place` and preview that change first. Keep a separate target for Claude Code sources.
 
-`marketplace` is read-only unless `--apply` is present. The tool does not make network calls.
+The `marketplace` command audits by default. To write approved changes, replace `--dry-run` with `--apply`. Passing both flags is an error. The tool makes no network calls.
 
 Claude marketplace distribution requires `.claude-plugin/marketplace.json` at the marketplace root. Run `claude plugin validate <marketplace-root>` and then verify actual client discovery before release. A plugin's own Claude manifest is optional for the standard skill layout. See [Claude's marketplace guide](https://code.claude.com/docs/en/plugin-marketplaces) and [manifest reference](https://code.claude.com/docs/en/plugins-reference).
 
@@ -62,7 +67,10 @@ Claude marketplace distribution requires `.claude-plugin/marketplace.json` at th
 
 ## Install
 
+Add the marketplace once, then install the converter.
+
 ```powershell
+codex plugin marketplace add RadOrigin-LLC/rad-plugins
 codex plugin add rad-plugin-converter@radesjardins-codex-skills
 ```
 

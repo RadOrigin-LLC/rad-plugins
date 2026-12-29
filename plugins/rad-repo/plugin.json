@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "rad-repo",
-  "version": "3.5.0",
+  "version": "3.5.1",
   "description": "Start or resume repository work, map existing documentation, coordinate local agents and check reviewed Git changes before shipping.",
   "homepage": "https://github.com/RadOrigin-LLC/rad-plugins/tree/main/plugins/rad-repo",
   "repository": "https://github.com/RadOrigin-LLC/rad-plugins",

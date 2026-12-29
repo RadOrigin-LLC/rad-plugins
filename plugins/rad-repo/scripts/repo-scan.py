@@ -173,7 +173,7 @@ def validate_initiatives(root: Path) -> dict[str, list[str]]:
     for path in sorted(initiatives.glob("*.md")):
         if path.name.lower() == "readme.md":
             continue
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
         metadata = parse_frontmatter(text)
         headings = {
             match.group(1).strip().lower()

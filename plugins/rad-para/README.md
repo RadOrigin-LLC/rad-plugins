@@ -40,11 +40,12 @@ The audit and weekly-review skills stay read-only.
 
 ## Local folder scanner
 
-The plugin includes a narrow structural scanner:
+Run these examples from the `rad-para` plugin directory with Python 3.10 or newer. Set `$root` to the notes folder you authorized for inspection.
 
 ~~~powershell
-python .\scripts\audit-para-structure.py <para-root>
-python .\scripts\audit-para-structure.py <para-root> --strict --json
+$root = 'C:\Notes'
+python .\scripts\audit-para-structure.py "$root"
+python .\scripts\audit-para-structure.py "$root" --strict --json
 ~~~
 
 It checks the four top-level categories, plain or numbered names, root-level orphan files, project names that look like topics, optional outcome markers, and configurable project-count advice. `Archive` and `Archives` are equivalent. `Inbox` and `Templates` are optional. The scan stays inside the supplied root, skips links, and reports incomplete reads.
@@ -55,10 +56,25 @@ The script does less than the conversational audit skill. It does not inspect fu
 
 `scripts/para_move.py` accepts one approved root and a list of source and target paths. The dry run writes an unapproved JSON ledger. A separate approval step is required before apply. Apply rejects escapes, collisions, and links, stops on the first failure, and records restoration results in the retained ledger.
 
+Use paths relative to the approved root for the move. The source file and target folder must already exist. Choose a new ledger path inside the root. This example writes the plan and leaves the note in place.
+
 ~~~powershell
-python .\scripts\para_move.py --root <para-root> --move <source> <target> --dry-run --ledger <ledger>
-python .\scripts\para_move.py --root <para-root> --ledger <ledger> --approve
-python .\scripts\para_move.py --root <para-root> --ledger <ledger> --apply
+$root = 'C:\Notes'
+$ledger = Join-Path $root 'move.json'
+python .\scripts\para_move.py --root "$root" --move 'Inbox\ideas.md' 'Resources\ideas.md' --dry-run --ledger "$ledger"
+Get-Content -LiteralPath $ledger
+~~~
+
+Review every entry. Only after explicit approval, record that decision.
+
+~~~powershell
+python .\scripts\para_move.py --root "$root" --ledger "$ledger" --approve
+~~~
+
+Run this command when you are ready to move the files.
+
+~~~powershell
+python .\scripts\para_move.py --root "$root" --ledger "$ledger" --apply
 ~~~
 
 ## What is specific about it
@@ -91,7 +107,10 @@ When a Git-based handoff could help, RAD Repo is optional. Offer the exact neede
 
 ## Install
 
+Add the marketplace once, then install RAD PARA.
+
 ~~~powershell
+codex plugin marketplace add RadOrigin-LLC/rad-plugins
 codex plugin add rad-para@radesjardins-codex-skills
 ~~~
 

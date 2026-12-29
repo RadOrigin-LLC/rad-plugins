@@ -94,7 +94,7 @@ def parse_iso(s: str | None) -> datetime | None:
 
 def tracked_paths(path: Path) -> list[str]:
     """Read an optional frontmatter ``tracks`` list from a managed doc."""
-    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     if not lines or not FRONTMATTER_BOUNDARY.match(lines[0]):
         return []
     in_tracks = False

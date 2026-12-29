@@ -26,6 +26,10 @@ with tempfile.TemporaryDirectory() as tmp:
         "---\ntracks:\n  - src/api.py\n  - src/missing.py\n---\n# Architecture\n",
         encoding="utf-8",
     )
+    (root / "docs" / "handoff.md").write_text(
+        "---\ntracks: [src/api.py]\n---\n# Handoff\n",
+        encoding="utf-8-sig",
+    )
     (root / "AGENTS.md").write_text("# Instructions\n", encoding="utf-8")
     git(root, "add", ".")
     git(root, "commit", "-qm", "initial")
@@ -46,6 +50,7 @@ with tempfile.TemporaryDirectory() as tmp:
     state = report["docs"]["docs/architecture.md"]
     assert state["tracked_paths"] == ["src/api.py", "src/missing.py"]
     assert state["tracked_commits_since"] == 1
+    assert report["docs"]["docs/handoff.md"]["tracked_paths"] == ["src/api.py"]
 
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)

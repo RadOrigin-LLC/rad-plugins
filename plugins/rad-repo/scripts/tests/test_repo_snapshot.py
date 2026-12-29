@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for the combined startup and ship snapshot."""
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -86,5 +87,14 @@ Add the recall contract.
     report = snapshot(root)
     assert not report["git"]["clean"], report
     assert report["git"]["changed_paths"] == ["app.py"], report
+
+    # Windows PowerShell can prefix the saved UTF-8 handoff with a BOM.
+    handoff = root / "docs" / "handoff.md"
+    original = handoff.read_bytes()
+    handoff.write_bytes(b"\xef\xbb\xbf" + original)
+    windows = snapshot(root)["handoff"]
+    assert windows["metadata"] == report["handoff"]["metadata"], windows
+    assert windows["hash"] == hashlib.sha256(b"\xef\xbb\xbf" + original).hexdigest()
+    assert handoff.read_bytes() == b"\xef\xbb\xbf" + original
 
 print("repo-snapshot regression tests passed")

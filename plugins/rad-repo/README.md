@@ -8,6 +8,10 @@ For example, your last handoff says to finish a search filter on `main`, but tod
 
 For occasional one-off edits, a short README may be enough. If your team needs assignments shared across machines, enforced reviews or required checks, keep using your issue tracker, branch rules and continuous integration.
 
+## Windows compatibility in 3.5.1
+
+Some Windows editors add a byte order mark to UTF-8 files. RAD Repo now reads handoff headers, `tracks` lists in managed documents and active initiative headers with or without that mark. The checks leave the files unchanged. You can keep your existing handoff.
+
 ## Install in Codex
 
 Use Git, Python 3.10 or newer, and a Codex CLI with plugin support. The Python tools use the standard library. Add the marketplace once, then install the plugin.
@@ -56,7 +60,7 @@ Moving from `rad-repo-manager`? Ask for a **legacy migration preview**. The impo
 - **“Run RAD Repo doctor for the staged changes.”** [Doctor](skills/doctor/SKILL.md) lists commands, their sources and approval status without running the checks. Its default scope covers all local changes.
 - **“Wrap up without committing.”** [Wrapup](skills/wrapup/SKILL.md) records the next action and the checks already run. By default the handoff lives in `docs/handoff.md`. It does not run tests. “Wrapup and commit” requests a local documentation commit.
 
-For parallel work, ask participating agents to [claim tasks and paths](references/sessions.md) in separate linked worktrees. Claims and task notes stay in one clone. They can flag overlap between participating agents. Other editors and separate clones can still change the same files. Choose one person or agent to update the shared handoff.
+For parallel work, ask participating agents to [claim tasks and paths](references/sessions.md) in separate linked worktrees. Claims and task notes stay in one clone. They can flag overlap between participating agents. Other editors and separate clones can still change the same files. Choose one person or agent to update the shared handoff. To resume in another client, open the same checkout or share the saved handoff through your usual Git workflow.
 
 ## Before publishing code
 

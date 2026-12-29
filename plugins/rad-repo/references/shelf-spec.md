@@ -26,18 +26,18 @@ when needed. Keep existing project files in place during a first assessment.
 | File | Holds | Created when | Updated when / by | Freshness check |
 |---|---|---|---|---|
 | `docs/decisions.md` | settled choices + one-line why; existing ADR systems can remain linked satellites | first decision | anyone appends; never edited | check status and source before reuse |
-| `docs/ideas.md` | ideas, pivots, cut features — the parking lot | first idea | anyone appends; `/rad-plan:replan` annotates rejections | consumed at `/rad-plan:replan` |
+| `docs/ideas.md` | parked ideas and proposed changes | first idea | anyone appends | review during replanning |
 | `docs/lessons.md` | mistakes worth remembering; doubles as a learning journal | first lesson | wrapup question appends | append-only |
 | `docs/design.md` | **sole source of the design system**: brand, UI tokens, layout/visual specs | UI work begins | when a visual/design decision is settled — recorded here, not in decisions.md | align cross-check |
 | `docs/architecture.md` | how the system hangs together (1 page + diagram) | repo gains >1 moving part | when a decisions.md entry touches structure; align nudges | align cross-check |
 | `docs/api.md` | endpoint inventory | repo exposes an API **now** (not "Later") | route change | compare documented routes with implementation during review |
 | `docs/handoff.md` | state + deferred ledger | first handoff | refreshed by wrapup/ship | ≤3 commits behind in startup trust report |
-| `docs/prd.md` | goal + releases, owner's voice, plain language | `/rad-plan:plan` interview | owner, at replan boundaries | reviewed at replan |
-| `docs/plan.md` | milestones + tasks | `/rad-plan:plan` | planner only (`/plan`, `/replan`) | re-baselined per milestone |
+| `docs/prd.md` | goal + releases, owner's voice, plain language | planning interview | owner, at replan boundaries | reviewed at replan |
+| `docs/plan.md` | milestones + tasks | initial planning | assigned planner | re-baselined per milestone |
 
 **Transient spec docs** (`docs/<date>-*-spec.md` / `docs/<date>-*-design.md`, written
 by rad-brainstormer) are the one sanctioned pass-through: each names
-`/rad-plan:plan` as its consumer in its header and is archived once planning has
+the intended planning step in its header and is archived once planning has
 consumed it. They are not shelf docs — a spec still sitting under `docs/` after its
 plan exists is a loose end.
 
@@ -86,7 +86,7 @@ append-only, no separate directory. Settled *visual/design* decisions go to
 duplicates its content.
 
 **ideas.md** — `# Ideas` header, append-only one-line dated entries. When
-`/rad-plan:replan` rejects a parked idea it appends a `rejected: <why>` line under
+the planner rejects a parked idea, append a `rejected: <why>` line under
 the entry — the idea stays on record so it doesn't get re-proposed.
 
 ```
@@ -158,8 +158,7 @@ Repositories configure `.rad-repo.json` to set `vocabulary.mode` to
 `banned_terms` can replace the default list. Strict mode makes findings blocking.
 A ladder term in the wrong doc is evaluated under the same mode: the PRD speaks only
 Goal/Release; plan.md speaks only Milestone/Task.
-Brainstorm output inside a repo uses none of the ladder terms (vocabulary quarantine
-— sequencing belongs to `/rad-plan:plan` alone).
+Keep sequencing and the ladder terms out of brainstorm output until planning begins.
 
 ## One writer per file
 

@@ -32,7 +32,7 @@ The original Claude package used an automatic post-edit hook. Codex does not run
 Add the public marketplace and install the plugin:
 
 ```powershell
-codex plugin marketplace add radesjardins/codex.skills
+codex plugin marketplace add RadOrigin-LLC/rad-plugins
 codex plugin add rad-coolify@radesjardins-codex-skills
 ```
 
@@ -76,7 +76,7 @@ For the bundled MCP adapter, you need:
 - Coolify API access
 - Python 3.8 or newer only when using the four local validators
 
-The first MCP start may download the npm package. It therefore needs npm registry access.
+The first MCP start may need npm registry access to download the package. The [local validators](scripts/README.md) run without MCP or credentials.
 
 ### 2. Enable the Coolify API
 
@@ -93,7 +93,7 @@ See [Coolify API authorization](https://coolify.io/docs/api-reference/authorizat
 In Coolify:
 
 1. Select the team that owns the resources you want to manage.
-2. Open `Security > API Tokens`.
+2. Open `Keys & Tokens > API Tokens` and select **New token**. On older versions, look under `Security > API Tokens`.
 3. Create a token with an expiration date and the smallest permissions needed.
 4. Copy the full token when Coolify shows it. Coolify displays it only once.
 
@@ -104,10 +104,11 @@ Permission guide:
 | `read` | Status, inventory, and ordinary read-only queries |
 | `read:sensitive` | Add for logs or sensitive fields |
 | `deploy` | Add for deployments and lifecycle controls |
-| `write` | Add for application, environment, or other resource changes |
-| `root` | Complete API control for Coolify administration |
+| `write` | Create and update resources |
+| `delete` | Delete resources on versions with a separate delete permission |
+| `root` | Broad administrative access within the token’s scope |
 
-Coolify tokens are scoped to the active team. Create separate tokens for separate teams. `root` bypasses all API permission checks and is unnecessary for normal deployment work.
+Coolify tokens are scoped to the active team. Create separate tokens for separate teams. Use the [API token guide](https://coolify.io/docs/core/security/credentials/api-tokens) to check permissions for your version. Normal deployment work does not need `root`.
 
 RAD Coolify needs an API token. Coolify Private Keys are SSH keys for server access or deploy keys for private Git repositories. Never supply a Private Key as `COOLIFY_API_TOKEN`.
 
@@ -118,7 +119,7 @@ The plugin reads two environment variables:
 | Variable | Value |
 | --- | --- |
 | `COOLIFY_URL` | Your Coolify instance base URL, such as `https://coolify.example.com` |
-| `COOLIFY_API_TOKEN` | The full token copied from `Security > API Tokens` |
+| `COOLIFY_API_TOKEN` | The full token copied from the API Tokens page |
 
 `COOLIFY_URL` is the dashboard base URL. Do not add `/api/v1` or `/mcp`.
 
@@ -135,7 +136,7 @@ Do not put the token in this repository, a project `.env` file, `config.toml`, `
 
 [Environment]::SetEnvironmentVariable(
   "COOLIFY_API_TOKEN",
-  "paste-the-full-token-here",
+  [System.Net.NetworkCredential]::new('', (Read-Host 'Coolify API token' -AsSecureString)).Password,
   "User"
 )
 ```
@@ -173,13 +174,13 @@ command = "powershell.exe"
 args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\YOUR_NAME\\.codex\\launchers\\coolify-mcp.ps1"]
 ```
 
-This repository task does not change the live Codex configuration.
-
 #### macOS or Linux, current terminal session
 
 ```bash
 export COOLIFY_URL="https://coolify.example.com"
-export COOLIFY_API_TOKEN="paste-the-full-token-here"
+read -r -s -p 'Coolify API token: ' COOLIFY_API_TOKEN
+printf '\n'
+export COOLIFY_API_TOKEN
 codex
 ```
 

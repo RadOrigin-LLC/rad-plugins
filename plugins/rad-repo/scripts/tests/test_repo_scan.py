@@ -154,7 +154,8 @@ archive_to: docs/archive/ai-abstraction.md
 - Revert the integration commit.
 """
 d = make_repo({"AGENTS.md": AGENTS, "docs/handoff.md": "x\n",
-               "docs/initiatives/ai-abstraction.md": initiative})
+               "docs/initiatives/ai-abstraction.md": initiative,
+               "docs/initiatives/windows.md": "\ufeff" + initiative})
 rep = scan(d)
 check(rep["loose_ends"] == 0,
       "well-formed active initiative is accepted")

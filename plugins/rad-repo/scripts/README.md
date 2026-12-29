@@ -1,7 +1,12 @@
 # rad-repo scripts
 
-All scripts are Python-standard-library tools. Mechanical gates can block; heuristic
-reports remain evidence for human or agent judgment.
+These scripts use the Python standard library. Run the Bash examples from this
+`scripts` directory with Python 3.10 or newer and Git. Set `project` to the
+repository you want to inspect. Substitute your own file paths in the examples.
+
+```bash
+project="/path/to/repository"
+```
 
 ## Executable contract
 
@@ -10,22 +15,25 @@ reports remain evidence for human or agent judgment.
 Discovers root and scoped `AGENTS.md` files and nonempty `AGENTS.override.md` overrides, excludes dependency, build, worktree,
 template, and fixture trees plus out-of-repository symlinks, parses labeled validation commands, records each command
 source, and merges optional global or path-scoped commands from `.rad-repo.json`.
-Use --staged for the shipping scope in doctor. Interactive diagnosis includes untracked and unstaged paths. Every configured scope target must exist. When `allow_empty` is false, the JSON
-plan reports and blocks every changed path that has no matching command.
+Every configured scope target must exist. The JSON report lists paths without
+matching commands. When `allow_empty` is false, doctor flags missing coverage
+and `pre_ship.py --run-validation` blocks shipping for uncovered staged paths.
 
 ```bash
-python repo_contract.py <project-dir> src/app.py --json
+python repo_contract.py "$project" src/app.py --json
 ```
 
 ### `repo-doctor.py`
 
 Shows profile, path scopes, validation command sources, command fingerprint, local
 approval state, document-model version, and packaged resource state. `--approve`
-adds the reviewed fingerprint to local Git settings. It never runs validation.
+adds the reviewed fingerprint to local Git settings. Doctor never runs validation.
+The default review includes unstaged and untracked files. Use `--staged` with
+staged changes and no explicit paths to review the shipping scope.
 
 ```bash
-python repo-doctor.py <project-dir> --json
-python repo-doctor.py <project-dir> --staged --json
+python repo-doctor.py "$project" --json
+python repo-doctor.py "$project" --staged --json
 ```
 
 ### `pre_ship.py`
@@ -41,12 +49,12 @@ sensitive pattern (CI workflows, auth, billing, migrations, installers, deploy f
 `shipping.high_risk_paths`, and `normal` otherwise. Ship uses it to pick review depth.
 
 ```bash
-python pre_ship.py <project-dir> --run-validation --json
+python pre_ship.py "$project" --json
 ```
 
-Exit `1` means shipping is blocked. Review contract changes before adding
-`--allow-contract-change`; unstaged contract edits cannot be bypassed, and the flag
-is never a general bypass.
+Add `--run-validation` to execute approved commands. Exit `1` means shipping
+is blocked. Review staged contract changes before adding `--allow-contract-change`.
+This flag cannot bypass unstaged contract edits.
 
 Validation results include per-command and total timing so slow repository checks
 can be scoped or moved to CI with evidence.
@@ -57,7 +65,7 @@ Collects Git state, repository scan output, document freshness, workflow profile
 handoff metadata, and phase timing in one read-only JSON result for startup and ship.
 
 ```bash
-python repo-snapshot.py <project-dir> --json
+python repo-snapshot.py "$project" --json
 ```
 
 ### `memory-recall.py`
@@ -66,7 +74,7 @@ Searches decisions and lessons by keyword and optional repository path. It retur
 up to five matches by default. Mapped prose can produce unverified candidate lines. It never writes.
 
 ```bash
-python memory-recall.py <project-dir> "validation scope" --path src/api --json
+python memory-recall.py "$project" "validation scope" --path src/api --json
 ```
 
 ## Context validators
@@ -78,18 +86,19 @@ generated and dependency folders, reports raw evidence, and detects available
 quality tools without running or installing them.
 
 ```bash
-python code-hotspots.py <project-dir> --months 12 --limit 10 --json
+python code-hotspots.py "$project" --months 12 --limit 10 --json
 ```
 
 ### `repo-scan.py`
 
 Reports deterministic shelf drift, size budgets, instruction files, and malformed
-active initiatives. It exits `0`; consumers use JSON severity and findings.
+active initiatives. A completed scan exits `0` even when it finds issues.
+Inspect the JSON severity and findings. A missing project path returns `2`.
 
 ### `doc-freshness.py`
 
-Reports commit-distance trust bands. Managed docs may add frontmatter `tracks:` paths;
-the report then identifies missing paths and code changes since the document's last
+Reports commit-distance trust bands. Managed docs may add frontmatter `tracks:` paths.
+The report then identifies missing paths and code changes since the document's last
 commit. This is stronger evidence than age alone but is not proof that prose is
 semantically current.
 
@@ -126,8 +135,8 @@ Each tool checks the settings it uses. Review the complete configuration manuall
 python tests/run_all.py
 ```
 
-Fixtures cover malformed
-Markdown, nested instructions and monorepos, Unicode and Windows-style paths,
+The runner skips the standalone mirror test when the mirror is absent.
+Fixtures cover malformed Markdown, nested instructions and monorepos, Unicode and Windows-style paths,
 out-of-root symlinks, Git and no-history repositories, staged blobs, and configured
 exceptions.
 
@@ -135,7 +144,8 @@ exceptions.
 
 See [coordination](../references/sessions.md) for claim, list, note, release and conditional
 publish. See [adoption](../skills/adopt/SKILL.md) for migrate and role mapping.
-Doctor supports --expect with --approve and --revoke with an exact fingerprint.
+Use `--expect` with `--approve` to check the fingerprint before approving. Use
+`--revoke` with the exact fingerprint to withdraw approval.
 Snapshot schema 1 groups paths under git.changes. The handoff resume verdict is separate
 from freshness. Run a detailed Git diff on demand. The gate reports base and tree hashes,
 includes removals and both sides of moves, and rejects mixed tracked checkouts.

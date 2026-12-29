@@ -44,7 +44,7 @@ def handoff_state(root, role):
     path = root / role["path"]
     if not path.is_file():
         return {"exists": False, "metadata": {}, "lines": 0, "hash": "missing"}
-    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     metadata: dict[str, str] = {}
     if lines and lines[0].strip() == "---":
         for line in lines[1:]:

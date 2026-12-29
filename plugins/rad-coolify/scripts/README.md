@@ -9,15 +9,16 @@ These four scripts provide file-based checks for the `coolify-review` skill. Eac
 | `check-coolify-env.py` | Environment files, ignore rules, secret-shaped values, examples, and Nixpacks version pins |
 | `audit-cicd.py` | Deploy requests, exposed tokens, image tags, test gates, and status checks |
 
-Run a script against one file or a project root:
+From the `rad-coolify` plugin directory, set `$project` to your application directory. The environment check requires a directory. The other checks also accept an individual file of the relevant type.
 
 ```powershell
-python scripts\lint-dockerfile.py <path> --json
-python scripts\lint-compose.py <path> --json
-python scripts\check-coolify-env.py <path> --json
-python scripts\audit-cicd.py <path> --json
+$project = 'C:\work\my-app'
+python .\scripts\lint-dockerfile.py "$project" --json
+python .\scripts\lint-compose.py "$project" --json
+python .\scripts\check-coolify-env.py "$project" --json
+python .\scripts\audit-cicd.py "$project" --json
 ```
 
-Exit code `0` means no covered issue was found. Exit code `1` means the script found issues. Exit code `2` means the script could not complete its check.
+Exit code `0` means there were no critical findings or warnings. Read the output for suggestions. Code `1` indicates a critical finding or warning. Code `2` indicates an input problem, such as a missing path or required file.
 
 The scripts do not build containers, start services, call the Coolify API, or prove that a deployment will work. Their results are evidence for review.
