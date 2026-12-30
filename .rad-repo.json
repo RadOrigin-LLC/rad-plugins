@@ -30,6 +30,9 @@
       "plugins/rad-plugin-converter": [
         "python -m unittest discover -s plugins/rad-plugin-converter/scripts/tests -p \"test_*.py\""
       ],
+      "plugins/site-ux-audit": [
+        "python -B -m unittest discover -s plugins/site-ux-audit/skills/site-ux-audit/scripts/tests -p \"test_*.py\""
+      ],
       "plugins/rad-repo": [
         "python plugins\\rad-repo\\scripts\\tests\\test_pre_ship.py",
         "python plugins\\rad-repo\\scripts\\tests\\test_repo_contract.py",
