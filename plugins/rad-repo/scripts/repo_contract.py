@@ -135,10 +135,37 @@ def repository_profile(contract: RepositoryContract) -> str:
     return profile
 
 
-def _matches_scope(path: str, scope: str) -> bool:
-    normalized_path = Path(path).as_posix().strip("/")
-    normalized_scope = Path(scope).as_posix().strip("/")
-    return normalized_path == normalized_scope or normalized_path.startswith(normalized_scope + "/")
+def _scope_path(root: Path, name: str) -> Path:
+    # Keep the Git path of a link. Resolving a link to "." for matching would
+    # otherwise expand its scope to the entire repository.
+    declared = root / name
+    full = Path(os.path.abspath(declared))
+    if ".." in declared.parts and declared.resolve().parts != full.resolve().parts:
+        raise ValueError(f"ambiguous validation path through a link: {name}")
+    if os.name == "nt" and "~" in name:
+        # Expand DOS short names without following links, even for a deleted leaf.
+        import ctypes
+        existing = full
+        while not existing.exists() and existing.parent != existing:
+            existing = existing.parent
+        buffer = ctypes.create_unicode_buffer(32768)
+        size = ctypes.windll.kernel32.GetLongPathNameW(str(existing), buffer, len(buffer))
+        if not 0 < size < len(buffer):
+            raise ValueError(f"cannot verify Windows path: {name}")
+        full = Path(buffer.value) / full.relative_to(existing)
+    if not full.is_relative_to(root):
+        raise ValueError(f"validation scope target is outside repository: {name}")
+    return full.relative_to(root)
+
+
+def _matches_scope(root: Path, path: Path, scope: Path) -> bool:
+    # Compare the Git prefix, not the leaf. A staged deletion may have no leaf on disk.
+    parts = path.parts[:len(scope.parts)]
+    if parts == scope.parts:
+        return True
+    prefix = Path(*parts)
+    # Windows also supports case-sensitive directories. Confirm any folded match.
+    return os.path.normcase(prefix) == os.path.normcase(scope) and (root / prefix).samefile(root / scope)
 
 
 def validation_plan(contract: RepositoryContract, changed_paths: list[str]) -> dict:
@@ -168,8 +195,8 @@ def validation_plan(contract: RepositoryContract, changed_paths: list[str]) -> d
     if not isinstance(validation, dict):
         raise ValueError("validation config must be an object")
     root_commands = validation.get("commands", [])
-    if not isinstance(root_commands, list) or not all(isinstance(item, str) for item in root_commands):
-        raise ValueError("validation.commands must be a list of strings")
+    if not isinstance(root_commands, list) or not all(isinstance(item, str) and item.strip() for item in root_commands):
+        raise ValueError("validation.commands must be a list of nonblank strings")
     for command in root_commands:
         add(command, f"{contract.config_path.name}#validation.commands")
     if root_commands:
@@ -178,21 +205,22 @@ def validation_plan(contract: RepositoryContract, changed_paths: list[str]) -> d
     scopes = validation.get("scopes", {})
     if not isinstance(scopes, dict):
         raise ValueError("validation.scopes must be an object")
+    scope_targets = [(p, _scope_path(contract.root, p)) for p in changed_paths] if scopes else []
     for scope, scoped_commands in scopes.items():
         if not isinstance(scope, str) or not scope.strip():
             raise ValueError("validation.scopes keys must be non-empty paths")
-        if not isinstance(scoped_commands, list) or not all(isinstance(item, str) for item in scoped_commands):
-            raise ValueError(f"validation.scopes.{scope} must be a list of strings")
-        scope_path = (contract.root / Path(scope)).resolve(strict=False)
-        try:
-            scope_path.relative_to(contract.root)
-        except ValueError as error:
-            raise ValueError(f"validation scope target is outside repository: {scope}") from error
-        if not scope_path.exists():
+        if not isinstance(scoped_commands, list) or not all(isinstance(item, str) and item.strip() for item in scoped_commands):
+            raise ValueError(f"validation.scopes.{scope} must be a list of nonblank strings")
+        resolved = (contract.root / scope).resolve(strict=False)
+        if resolved.parts[:len(contract.root.parts)] != contract.root.parts:
+            raise ValueError(f"validation scope target is outside repository: {scope}")
+        if not resolved.exists():
             raise ValueError(f"validation scope target does not exist: {scope}")
-        if any(_matches_scope(path, scope) for path in changed_paths):
+        relative = _scope_path(contract.root, scope)
+        matching = [p for p, path in scope_targets if _matches_scope(contract.root, path, relative)]
+        if matching:
             if scoped_commands:
-                matched_paths.update(path for path in changed_paths if _matches_scope(path, scope))
+                matched_paths.update(matching)
             for command in scoped_commands:
                 add(command, f"{contract.config_path.name}#validation.scopes.{scope}")
 
@@ -285,7 +313,7 @@ def main() -> int:
                 bool(plan["commands"]) and fingerprint in approved
             ),
         }
-    except ValueError as error:
+    except (OSError, ValueError) as error:
         report = {"error": str(error)}
         if args.json:
             print(json.dumps(report, indent=2))

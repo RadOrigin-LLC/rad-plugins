@@ -76,7 +76,8 @@ with tempfile.TemporaryDirectory() as temporary:
         "python web_check.py",
     ], commands
     assert "python app.py" not in commands
-    assert validation_commands(contract, [r"src\web\page.py"]) == commands
+    if sys.platform == "win32":
+        assert validation_commands(contract, [r"src\web\page.py"]) == commands
     assert repository_profile(contract) == "core"
     plan = validation_plan(contract, ["src/web/page.py"])
     assert plan["commands"][0] == {

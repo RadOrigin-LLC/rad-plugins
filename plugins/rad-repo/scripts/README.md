@@ -15,7 +15,15 @@ project="/path/to/repository"
 Discovers root and scoped `AGENTS.md` files and nonempty `AGENTS.override.md` overrides, excludes dependency, build, worktree,
 template, and fixture trees plus out-of-repository symlinks, parses labeled validation commands, records each command
 source, and merges optional global or path-scoped commands from `.rad-repo.json`.
-Every configured scope target must exist. The JSON report lists paths without
+Every configured scope must name an existing file or directory inside the repository.
+Use `.` for the root. Relative paths, normalized paths such as `docs/../Src` and
+absolute paths inside the repository work. A scope names the Git path of a link.
+It does not expand to every file under the link target. On Windows, case variants
+match only when they identify the same file or directory. Doctor retains your
+original scope spelling in the approval record.
+
+Each configured command must contain non-whitespace text. An empty list adds
+no checks and covers no files. The JSON report lists paths without
 matching commands. When `allow_empty` is false, doctor flags missing coverage
 and `pre_ship.py --run-validation` blocks shipping for uncovered staged paths.
 

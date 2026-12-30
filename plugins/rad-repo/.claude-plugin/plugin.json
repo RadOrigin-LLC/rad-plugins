@@ -1,6 +1,6 @@
 {
   "name": "rad-repo",
-  "version": "3.5.1",
+  "version": "3.5.2",
   "description": "Start or resume repository work, map existing documentation, coordinate local agents and check reviewed Git changes before shipping.",
   "author": {
     "name": "RAD",

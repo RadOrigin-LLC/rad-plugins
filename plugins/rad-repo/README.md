@@ -8,6 +8,12 @@ For example, your last handoff says to finish a search filter on `main`, but tod
 
 For occasional one-off edits, a short README may be enough. If your team needs assignments shared across machines, enforced reviews or required checks, keep using your issue tracker, branch rules and continuous integration.
 
+## Windows checks in 3.5.2
+
+When Git stages `Src/app.py` and your `.rad-repo.json` lists a check for `src`, RAD Repo now includes that check if both names identify the same folder. It keeps `SrcSibling` separate. A newly included command needs your review before it runs. Run Doctor on the staged changes to see the exact list.
+
+Command lists reject empty or whitespace-only entries. Use `[]` for a list with no commands. That list provides no coverage.
+
 ## Windows compatibility in 3.5.1
 
 Some Windows editors add a byte order mark to UTF-8 files. RAD Repo now reads handoff headers, `tracks` lists in managed documents and active initiative headers with or without that mark. The checks leave the files unchanged. You can keep your existing handoff.
