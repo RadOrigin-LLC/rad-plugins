@@ -4,12 +4,12 @@ This marketplace contains **4 plugins and 31 skills** for developers who work wi
 
 | Plugin | Version | Skills | Use it to |
 | --- | --- | ---: | --- |
-| [RAD Repo](plugins/rad-repo/) | 3.5.2 | 10 | Resume Git work, record handoffs, recall decisions and check staged changes before a push. |
+| [RAD Repo](plugins/rad-repo/) | 3.5.3 | 10 | Resume Git work, record handoffs, recall decisions and check staged changes before a push. |
 | [RAD Coolify](plugins/rad-coolify/) | 2.1.5 | 10 | Review deployment files and work with a self-hosted Coolify v4 instance. |
 | [RAD PARA](plugins/rad-para/) | 1.1.3 | 7 | Review local notes, prepare drafts and organize files with an approved move plan. |
 | [RAD Plugin Converter](plugins/rad-plugin-converter/) | 1.2.5 | 4 | Create, audit, convert and prepare Agent Plugins 1.0.0 packages for publication. |
 
-**RAD Repo 3.5.2** includes scoped checks when Windows and Git spell the same path differently. Doctor rejects blank validation commands and asks for approval if the command list changes. See the [setup examples](plugins/rad-repo/README.md#start-with-one-request).
+**RAD Repo 3.5.3** reads shared instructions once per validation plan and reads staged files in batches. When switching providers in T3 Code, you can [check a handoff](plugins/rad-repo/references/sessions.md#switching-providers) for changes to the task, checkout or files before resuming work. See the [setup examples](plugins/rad-repo/README.md#start-with-one-request).
 
 ## Install in Codex
 

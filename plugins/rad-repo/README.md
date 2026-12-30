@@ -8,6 +8,12 @@ For example, your last handoff says to finish a search filter on `main`, but tod
 
 For occasional one-off edits, a short README may be enough. If your team needs assignments shared across machines, enforced reviews or required checks, keep using your issue tracker, branch rules and continuous integration.
 
+## Validation and provider switches in 3.5.3
+
+Doctor reads shared instructions once per plan. Ship reads multiple staged files with one Git process and checks the plan, approval and checkout again before starting validation. Each invocation starts fresh. You can keep your current configuration and approval records.
+
+When you switch between Codex and Antigravity in T3 Code, ask Wrapup for one message with the task, limits, last result and next step. It keeps the first useful error in the message even if the old log gets cut short. For unfinished work in one checkout, [the optional read-only check](references/sessions.md#switching-providers) can catch a changed task, different checkout or edited files. Use it only if you can share the whole saved note with the next provider. It never approves commands or authorizes changes.
+
 ## Windows checks in 3.5.2
 
 When Git stages `Src/app.py` and your `.rad-repo.json` lists a check for `src`, RAD Repo now includes that check if both names identify the same folder. It keeps `SrcSibling` separate. A newly included command needs your review before it runs. Run Doctor on the staged changes to see the exact list.

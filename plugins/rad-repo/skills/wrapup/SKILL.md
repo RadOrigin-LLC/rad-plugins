@@ -13,7 +13,8 @@ Leave enough evidence for a new session to continue without guesswork.
 ## Hard rules
 
 - Use Git and recorded command output as evidence.
-- Record validation that already ran. Do not run tests, builds, or linters.
+- Record validation that already ran. Keep the first useful failure and the scope limit.
+  Do not run tests, builds, or linters.
 - Read the current handoff before editing it.
 - Preserve recovery facts that a new agent would need.
 - Carry `## Deferred - do not re-raise` forward. Remove an item only when its wake condition fired or the owner closed it.
@@ -108,5 +109,12 @@ Validation:   <recorded result / not recorded>
 Memory:       <appended record ID / one candidate / none>
 Next action:  <one action>
 ```
+
+If the user is switching providers or continuing in T3 Code, include one copyable
+message as described under Switching providers in `../../references/sessions.md`.
+Keep the task, read-only limit, last result with the first useful error, and proposed
+next action in that message. Never rely on chat history to carry an error. Use only
+the hash returned by a successful save for an optional checkout check. Offer it
+only if the entire saved note is appropriate to share with the next provider.
 
 Stop after this report.

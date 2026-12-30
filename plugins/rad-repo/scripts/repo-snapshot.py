@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import os
 import json
 import re
 import runpy
@@ -13,7 +15,7 @@ import time
 from pathlib import Path
 
 from repo_contract import load_contract, repository_profile, changes
-from repo_context import documents, setup, digest
+from repo_context import documents, setup
 
 
 def run_git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -44,7 +46,8 @@ def handoff_state(root, role):
     path = root / role["path"]
     if not path.is_file():
         return {"exists": False, "metadata": {}, "lines": 0, "hash": "missing"}
-    lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    raw = path.read_bytes()
+    lines = raw.decode("utf-8-sig", errors="replace").splitlines()
     metadata: dict[str, str] = {}
     if lines and lines[0].strip() == "---":
         for line in lines[1:]:
@@ -53,7 +56,7 @@ def handoff_state(root, role):
             if ":" in line:
                 key, value = line.split(":", 1)
                 metadata[key.strip()] = value.strip().strip("\"'")
-    return {"exists": True, "hash": digest(path), "metadata": metadata, "lines": len(lines)}
+    return {"exists": True, "hash": hashlib.sha256(raw).hexdigest(), "metadata": metadata, "lines": len(lines)}
 
 
 def snapshot(root: Path) -> dict:
@@ -108,11 +111,101 @@ def snapshot(root: Path) -> dict:
     return report
 
 
+def checked_handoff(root, task, paths, saved=None, proof=None):
+    """Bind one reviewed note to a quiet local checkout. A match allows readback only."""
+    from pre_ship import is_protected_path
+
+    if ((saved is None) == (proof is None) or not task or len(paths) > 4
+            or not re.fullmatch(r"[a-f0-9]{64}", saved if saved is not None else proof)):
+        raise ValueError("invalid handoff request")
+    note = documents(root)["current_work"]["path"]
+    names = [note, *sorted(paths)]
+    if len(set(names)) != len(names):
+        raise ValueError("duplicate path")
+    # Check the mapped note before the normal snapshot reads it. Reject aliases and ignored files.
+    for name in names:
+        path = root / name
+        rel = Path(name)
+        if (not rel.parts or rel.anchor or rel.as_posix() != name or ":" in name or "\\" in name
+                or any(ord(c) < 32 for c in name) or any(p.lower() in (".git", "..") for p in rel.parts)
+                or is_protected_path(name, []) or path.resolve(strict=True).parts != path.parts
+                or not path.is_file()):
+            raise ValueError("unavailable path")
+    if sum((root / name).stat().st_size for name in names) > 65536:
+        raise ValueError("over read budget")
+    index = subprocess.check_output(
+        ["git", "--no-optional-locks", "--literal-pathspecs", "ls-files", "--stage",
+         "--others", "--exclude-standard", "-z", "--", *names],
+        cwd=root, stderr=subprocess.DEVNULL, timeout=5)
+    listed = {row.split(b"\t", 1)[-1].decode("utf-8") for row in index.split(b"\0") if row}
+    if listed != set(names):
+        raise ValueError("unknown or ignored path")
+
+    report = snapshot(root)
+    handoff, git = report["handoff"], report["git"]
+    if (note != report["setup"]["documents"]["current_work"]["path"]
+            or task != handoff["metadata"].get("active_task")
+            or not handoff["exists"] or handoff["reasons"] not in ([], ["inspect_local_edits"])
+            or (saved is not None and saved != handoff["hash"])):
+        raise ValueError("check task and saved handoff")
+    changes = git["changes"]
+    if changes["conflicts"] or set(changes["all"]) - set(names):
+        raise ValueError("check approved paths")
+    folder = root.stat()
+    if not folder.st_ino:
+        raise ValueError("unknown checkout")
+    state = ["rad-handoff-v1", str(root), folder.st_dev, folder.st_ino, git["branch"],
+             git["head"], task, changes, report["setup"]["config_hash"], report["setup"]["instructions_hash"]]
+    remaining = 65536
+    for name in names:
+        path = root / name
+        with path.open("rb") as stream:
+            raw = stream.read(remaining + 1)
+        remaining -= len(raw)
+        if remaining < 0:
+            raise ValueError("over read budget")
+        digest = hashlib.sha256(raw).hexdigest()
+        state.append([name, digest])
+        if name == note:
+            if digest != handoff["hash"]:
+                raise ValueError("handoff changed")
+            body = raw.decode("utf-8-sig")
+
+    state.append(hashlib.sha256(index).hexdigest())
+    stamp = hashlib.sha256(json.dumps(state, sort_keys=True).encode("utf-8")).hexdigest()
+    warnings = handoff["reasons"]
+    if proof is None:
+        return {"status": "issued", "task": task, "proof": stamp, "paths": sorted(paths),
+                "branch": git["branch"], "head": git["head"], "warnings": warnings}
+    if proof != stamp:
+        raise ValueError("different checkout or work")
+    return {"status": "warn" if warnings else "read", "read_only": True, "warnings": warnings,
+            "branch": git["branch"], "head": git["head"], "changes": changes["all"],
+            "path": note, "handoff": body}
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", default=".")
     parser.add_argument("--json", action="store_true")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--issue-handoff", metavar="SAVED_HASH", help="prepare a read-only local switch")
+    action.add_argument("--verify-handoff", metavar="PROOF", help="show the matched local note only")
+    parser.add_argument("--task", help="exact saved active_task for a switch")
+    parser.add_argument("--path", action="append", default=[], help="approved relative file, repeat up to four times")
     args = parser.parse_args(argv)
+    if args.issue_handoff is not None or args.verify_handoff is not None:
+        os.environ["GIT_OPTIONAL_LOCKS"] = "0"
+        try:
+            root = Path(args.root).resolve(strict=True)
+            result = checked_handoff(root, args.task, args.path, args.issue_handoff, args.verify_handoff)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            print(json.dumps({"status": "stop", "reason": "Reconcile the checkout, task, note and approved files."}))
+            return 1
+        print(json.dumps(result))
+        return 0
+    if args.task is not None or args.path:
+        parser.error("--task and --path require a handoff action")
     root = Path(args.root).resolve()
     if not root.is_dir():
         print(f"error: not a directory: {root}", file=sys.stderr)

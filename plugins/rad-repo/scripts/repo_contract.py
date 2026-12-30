@@ -79,7 +79,11 @@ def _is_ignored_instruction_path(relative: Path) -> bool:
 
 
 def applicable_instruction_files(root: Path, target: str | Path) -> list[Path]:
-    root = root.resolve()
+    return _applicable_instruction_files(root.resolve(), target, {})
+
+
+def _applicable_instruction_files(root: Path, target: str | Path, directories: dict) -> list[Path]:
+    # Resolve and check every target, including links in an already visited directory.
     target_path = Path(target)
     if not target_path.is_absolute():
         target_path = root / target_path
@@ -100,6 +104,12 @@ def applicable_instruction_files(root: Path, target: str | Path) -> list[Path]:
         candidate_relative = path.relative_to(root)
         if _is_ignored_instruction_path(candidate_relative):
             continue
+        # Path equality folds case on Windows, even inside case-sensitive folders.
+        key = candidate_relative.parts
+        if key in directories:
+            if directories[key] is not None:
+                applicable.append(directories[key])
+            continue
         override = path.with_name("AGENTS.override.md")
         if not override.resolve().is_relative_to(root):
             raise ValueError(f"instruction outside repository: {override}")
@@ -107,7 +117,8 @@ def applicable_instruction_files(root: Path, target: str | Path) -> list[Path]:
             path = override
         if not path.resolve().is_relative_to(root):
             raise ValueError(f"instruction outside repository: {path}")
-        if path.is_file():
+        directories[key] = path if path.is_file() else None
+        if directories[key] is not None:
             applicable.append(path)
     return applicable
 
@@ -158,14 +169,17 @@ def _scope_path(root: Path, name: str) -> Path:
     return full.relative_to(root)
 
 
-def _matches_scope(root: Path, path: Path, scope: Path) -> bool:
+def _matches_scope(root: Path, path: Path, scope: Path, prefixes: dict) -> bool:
     # Compare the Git prefix, not the leaf. A staged deletion may have no leaf on disk.
     parts = path.parts[:len(scope.parts)]
     if parts == scope.parts:
         return True
-    prefix = Path(*parts)
-    # Windows also supports case-sensitive directories. Confirm any folded match.
-    return os.path.normcase(prefix) == os.path.normcase(scope) and (root / prefix).samefile(root / scope)
+    if parts not in prefixes:
+        prefix = Path(*parts)
+        # Windows also supports case-sensitive directories. Confirm any folded match.
+        prefixes[parts] = (os.path.normcase(prefix) == os.path.normcase(scope)
+                           and (root / prefix).samefile(root / scope))
+    return prefixes[parts]
 
 
 def validation_plan(contract: RepositoryContract, changed_paths: list[str]) -> dict:
@@ -177,16 +191,21 @@ def validation_plan(contract: RepositoryContract, changed_paths: list[str]) -> d
         if command and not any(entry["command"] == command for entry in command_entries):
             command_entries.append({"command": command, "source": source})
 
+    # Reuse ends with this plan. Doctor, approval and shipping always start fresh.
+    root = contract.root.resolve()
+    directories, parsed = {}, {}
     targets = changed_paths or ["."]
     for target in targets:
-        instructions = applicable_instruction_files(contract.root, target)
+        instructions = _applicable_instruction_files(root, target, directories)
         instruction_map[target] = [
             instruction.relative_to(contract.root).as_posix()
             for instruction in instructions
         ]
         for instruction in instructions:
-            instruction_commands = commands_from_instruction(instruction)
-            if instruction_commands and target in changed_paths:
+            if instruction.parts not in parsed:
+                parsed[instruction.parts] = commands_from_instruction(instruction)
+            instruction_commands = parsed[instruction.parts]
+            if instruction_commands and changed_paths:
                 matched_paths.add(target)
             for command in instruction_commands:
                 add(command, instruction.relative_to(contract.root).as_posix())
@@ -217,7 +236,8 @@ def validation_plan(contract: RepositoryContract, changed_paths: list[str]) -> d
         if not resolved.exists():
             raise ValueError(f"validation scope target does not exist: {scope}")
         relative = _scope_path(contract.root, scope)
-        matching = [p for p, path in scope_targets if _matches_scope(contract.root, path, relative)]
+        prefixes = {}
+        matching = [p for p, path in scope_targets if _matches_scope(contract.root, path, relative, prefixes)]
         if matching:
             if scoped_commands:
                 matched_paths.update(matching)
@@ -263,7 +283,7 @@ def approve_validation_fingerprint(root: Path, fingerprint: str) -> None:
 
 def changes(root: Path) -> dict:
     # Split moves into deletion + addition so both scopes and risk rules apply.
-    raw = subprocess.check_output(["git", "status", "--porcelain=v1", "-z",
+    raw = subprocess.check_output(["git", "--no-optional-locks", "status", "--porcelain=v1", "-z",
                                    "--no-renames", "--untracked-files=all"], cwd=root)
     groups = {"staged": [], "deleted": [], "unstaged": [], "untracked": [], "conflicts": []}
     for item in raw.decode("utf-8").split("\0"):

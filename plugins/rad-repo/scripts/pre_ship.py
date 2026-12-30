@@ -10,6 +10,8 @@ import re
 import subprocess
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 
 from repo_contract import (
@@ -43,39 +45,57 @@ def run_git(root: Path, *args: str, check: bool = True) -> subprocess.CompletedP
     )
 
 
-def evidence(root: Path) -> dict:
-    base = run_git(root, "rev-parse", "--verify", "HEAD", check=False)
-    return {"base": base.stdout.decode().strip() or None,
-            "tree": run_git(root, "write-tree").stdout.decode().strip()}
+def checkout_state(root: Path) -> tuple[dict, dict]:
+    # Only write-tree can update the index. Never run validation commands in parallel.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        head = pool.submit(run_git, root, "rev-parse", "--verify", "HEAD", check=False)
+        inventory = pool.submit(changes, root)
+        tree = run_git(root, "write-tree").stdout.decode().strip()
+    return {"base": head.result().stdout.decode().strip() or None, "tree": tree}, inventory.result()
 
 
-def staged_blob(root: Path, path: str) -> bytes:
-    return run_git(root, "show", f":{path}").stdout
+@contextmanager
+def staged_reader(root: Path, count: int):
+    """Read one index blob at a time. Never feed line breaks to Git's batch protocol."""
+    def single(path):
+        return run_git(root, "cat-file", "blob", f":0:{path}").stdout
+
+    if count < 2:
+        yield single
+        return
+
+    with subprocess.Popen(["git", "cat-file", "--batch"], cwd=root,
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as git:
+        def read(path):
+            if "\n" in path or "\r" in path:
+                return single(path)
+            git.stdin.write(f":0:{path}\n".encode("utf-8"))
+            git.stdin.flush()
+            header = git.stdout.readline()
+            match = re.fullmatch(rb"[0-9a-f]+ blob ([0-9]+)\n", header)
+            if not match:
+                raise ValueError(f"cannot verify staged blob: {path}")
+            size = int(match.group(1))
+            data = git.stdout.read(size)
+            if len(data) != size or git.stdout.read(1) != b"\n":
+                raise ValueError(f"incomplete staged blob: {path}")
+            return data
+
+        yield read
+        git.stdin.close()
+        if git.wait():
+            raise ValueError("Git failed to read staged content")
 
 
-def dirty_contract_files(root: Path) -> list[str]:
-    paths = [path.relative_to(root).as_posix() for path in all_instruction_files(root)]
-    config_path = root / ".rad-repo.json"
-    if config_path.exists():
-        paths.append(".rad-repo.json")
-    if not paths:
+def dirty_contract_files(root: Path, inventory: dict) -> list[str]:
+    # The same porcelain inventory already includes individual untracked files.
+    candidates = inventory["unstaged"] + inventory["untracked"]
+    if not candidates:
         return []
-    result = run_git(
-        root,
-        "-c",
-        "core.quotepath=false",
-        "status",
-        "--porcelain=v1",
-        "--untracked-files=all",
-        "--",
-        *paths,
-    )
-    dirty: list[str] = []
-    for line in result.stdout.decode("utf-8", errors="replace").splitlines():
-        status = line[:2]
-        if status == "??" or (len(status) == 2 and status[1] != " "):
-            dirty.append(line[3:].strip())
-    return sorted(dirty)
+    paths = {path.relative_to(root).as_posix() for path in all_instruction_files(root)}
+    if (root / ".rad-repo.json").exists():
+        paths.add(".rad-repo.json")
+    return sorted(paths.intersection(candidates))
 
 
 def is_protected_path(path: str, allowed_patterns: list[str]) -> bool:
@@ -110,29 +130,30 @@ def scan_staged(root: Path, config: dict, inventory: dict, allow_contract_change
 
     paths = inventory["staged"]
     findings: list[dict] = []
-    for path in paths:
-        if not allow_contract_change and (Path(path).name in {"AGENTS.md", "AGENTS.override.md"} or path == ".rad-repo.json"):
-            findings.append({
-                "kind": "contract_change", "path": path,
-                "message": "repository contract changed; review it and rerun with --allow-contract-change",
-            })
-            continue
-        if path in inventory["deleted"]:
-            continue
-        if is_protected_path(path, allowed_patterns):
-            findings.append({"kind": "protected_path", "path": path, "message": "protected credential path is staged"})
-            continue
-        if any(part in generated_dirs for part in Path(path).parts[:-1]):
-            findings.append({"kind": "generated_output", "path": path, "message": "generated or dependency output is staged"})
+    with staged_reader(root, len(paths)) as read_blob:
+        for path in paths:
+            if not allow_contract_change and (Path(path).name in {"AGENTS.md", "AGENTS.override.md"} or path == ".rad-repo.json"):
+                findings.append({
+                    "kind": "contract_change", "path": path,
+                    "message": "repository contract changed; review it and rerun with --allow-contract-change",
+                })
+                continue
+            if path in inventory["deleted"]:
+                continue
+            if is_protected_path(path, allowed_patterns):
+                findings.append({"kind": "protected_path", "path": path, "message": "protected credential path is staged"})
+                continue
+            if any(part in generated_dirs for part in Path(path).parts[:-1]):
+                findings.append({"kind": "generated_output", "path": path, "message": "generated or dependency output is staged"})
 
-        content = staged_blob(root, path)
-        if len(content) > large_limit:
-            findings.append({
-                "kind": "large_file", "path": path,
-                "message": f"staged blob is {len(content)} bytes; limit is {large_limit}",
-            })
-        if len(content) <= 1024 * 1024 and any(pattern.search(content) for pattern in SECRET_PATTERNS):
-            findings.append({"kind": "secret_content", "path": path, "message": "high-confidence secret material detected"})
+            content = read_blob(path)
+            if len(content) > large_limit:
+                findings.append({
+                    "kind": "large_file", "path": path,
+                    "message": f"staged blob is {len(content)} bytes; limit is {large_limit}",
+                })
+            if len(content) <= 1024 * 1024 and any(pattern.search(content) for pattern in SECRET_PATTERNS):
+                findings.append({"kind": "secret_content", "path": path, "message": "high-confidence secret material detected"})
     return paths, findings
 
 
@@ -186,15 +207,14 @@ def main() -> int:
         if (root / ".rad-repo-manager.json").exists() and not (root / ".rad-repo.json").exists():
             raise ValueError("review legacy config with repo-session.py migrate before shipping")
         contract = load_contract(root, args.config)
-        proof = evidence(root)
-        inventory = changes(root)
+        proof, inventory = checkout_state(root)
         paths, findings = scan_staged(root, contract.config, inventory, args.allow_contract_change)
         if not paths:
             findings.append({"kind": "empty", "path": None, "message": "nothing staged"})
         if inventory["unstaged"] or inventory["conflicts"]:
             findings.append({"kind": "mixed_checkout", "path": None,
                              "message": "unstaged tracked differences or conflicts, validation withheld"})
-        for path in dirty_contract_files(root):
+        for path in dirty_contract_files(root, inventory):
             findings.append({
                 "kind": "contract_dirty",
                 "path": path,
@@ -236,22 +256,30 @@ def main() -> int:
                     "kind": "validation_untrusted", "path": None,
                     "message": "validation commands are not approved in this clone; review repo-doctor.py output and approve the exact command set",
                 })
-            elif commands and args.isolated:
-                with tempfile.TemporaryDirectory(prefix="rad-index-") as directory:
-                    prefix = Path(directory).as_posix() + "/"
-                    run_git(root, "checkout-index", "--all", "--ignore-skip-worktree-bits", "--prefix=" + prefix)
-                    if evidence(root) != proof:
-                        raise ValueError("index changed during isolated checkout")
-                    validation = run_validation(Path(directory), commands)
             elif commands:
-                validation = run_validation(root, commands)
+                def checked_run(directory):
+                    # A plan may reuse lookups. Compare fresh sources and coverage before execution.
+                    fresh = validation_plan(load_contract(root, args.config), paths)
+                    if fresh != plan or fingerprint not in approved_validation_fingerprints(root):
+                        raise ValueError("validation plan or approval changed during review")
+                    if checkout_state(root) != (proof, inventory):
+                        raise ValueError("checkout changed before validation")
+                    return run_validation(directory, commands)
+
+                if args.isolated:
+                    with tempfile.TemporaryDirectory(prefix="rad-index-") as directory:
+                        prefix = Path(directory).as_posix() + "/"
+                        run_git(root, "checkout-index", "--all", "--ignore-skip-worktree-bits", "--prefix=" + prefix)
+                        validation = checked_run(Path(directory))
+                else:
+                    validation = checked_run(root)
         failed = next((item for item in validation if item["returncode"] != 0), None)
         if failed:
             findings.append({
                 "kind": "validation_failed", "path": None,
                 "message": f"command failed: {failed['command']}",
             })
-        if not findings and (proof != evidence(root) or changes(root) != inventory):
+        if not findings and checkout_state(root) != (proof, inventory):
             findings.append({"kind": "changed", "path": None,
                              "message": "checkout changed during review, repeat validation"})
         report = {
