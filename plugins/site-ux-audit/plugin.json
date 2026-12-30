@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "site-ux-audit",
+  "version": "1.5.0",
+  "description": "Audit a live website, web app, or PWA as a first-time visitor or a beta tester, in the browser session you choose, from Quick checks to a Deep technical UI/UX audit, with a checked HTML report, screenshots, and ranked fixes.",
+  "homepage": "https://github.com/RadOrigin-LLC/rad-plugins/tree/main/plugins/site-ux-audit",
+  "repository": "https://github.com/RadOrigin-LLC/rad-plugins",
+  "license": "MIT",
+  "author": {
+    "name": "Ryan DesJardins",
+    "url": "https://github.com/radesjardins"
+  },
+  "keywords": [
+    "ux",
+    "website-audit",
+    "browser-testing",
+    "first-time-user",
+    "onboarding",
+    "accessibility",
+    "pwa",
+    "product-review",
+    "evaluation",
+    "side-effect-tracking"
+  ]
+}

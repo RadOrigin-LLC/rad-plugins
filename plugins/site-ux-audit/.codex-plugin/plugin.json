@@ -1,0 +1,55 @@
+{
+  "name": "site-ux-audit",
+  "version": "1.5.0",
+  "description": "Audit a live website, web app, or PWA as a first-time visitor or a beta tester, in the browser session you choose, from Quick checks to a Deep technical UI/UX audit, with a checked HTML report, screenshots, and ranked fixes.",
+  "author": {
+    "name": "Ryan DesJardins",
+    "url": "https://github.com/radesjardins"
+  },
+  "homepage": "https://github.com/RadOrigin-LLC/rad-plugins/tree/main/plugins/site-ux-audit",
+  "repository": "https://github.com/RadOrigin-LLC/rad-plugins",
+  "license": "MIT",
+  "keywords": [
+    "ux",
+    "website-audit",
+    "browser-testing",
+    "first-time-user",
+    "onboarding",
+    "accessibility",
+    "product-review",
+    "evaluation",
+    "side-effect-tracking"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Site UX Audit",
+    "shortDescription": "Audit a site as a first-time visitor or a beta tester.",
+    "longDescription": "Choose a lens and a depth. First-time visitor checks first impressions, trust, pricing and fee findability, and signup and setup clarity, with a handoff when you need to finish signup or login. Beta tester runs technical UI/UX checks in the session you are signed in with and rechecks findings from the last report. Installable apps also get PWA checks for install, standalone navigation, offline use, and updates. Quick is the default depth; Deep Audit follows a coverage plan in resumable batches. Every audit produces an HTML report with screenshots and ranked fixes. Optional evaluation mode adds side-effect logging.",
+    "developerName": "Ryan DesJardins",
+    "category": "Productivity",
+    "capabilities": [
+      "First-time visitor audits",
+      "Beta tester regression checks",
+      "Live site UX audits",
+      "Deep UI/UX audits with coverage plans",
+      "User journey testing",
+      "Basic accessibility checks",
+      "Responsive checks",
+      "PWA and installed-app checks",
+      "Report checker script",
+      "Resumable evidence packages",
+      "Hidden side-effect tracking",
+      "Evidence-backed reports",
+      "HTML reports with screenshots"
+    ],
+    "websiteURL": "https://github.com/RadOrigin-LLC/rad-plugins/tree/main/plugins/site-ux-audit",
+    "defaultPrompt": [
+      "Run a Quick first-time visitor audit of this website.",
+      "Audit this site as a new user: can I find pricing, sign up, and get set up?",
+      "Run a Deep beta tester audit of this app and compare with the last report.",
+      "Check this page on desktop, mobile, and keyboard navigation.",
+      "Audit this PWA as an installed app, using the session I am signed in with.",
+      "Run a focused UX audit in evaluation mode and leave a resumable evidence package."
+    ]
+  }
+}

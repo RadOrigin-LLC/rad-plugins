@@ -1,0 +1,142 @@
+<!doctype html>
+<!--
+Site UX Audit report template.
+Fill every {{PLACEHOLDER}}. Copy blocks marked REPEAT once per item.
+Delete blocks marked VISITOR ONLY, BETA ONLY, PWA ONLY, EVALUATION ONLY, or OPTIONAL when they do not apply.
+When you delete a section, delete its link in the sidebar nav too.
+Delete any link to a file that was not saved (ledger.md, coverage-plan.md, checkpoint.md, side-effects.md).
+Keep screenshots in ./screenshots/ next to this file and use relative paths.
+{{FILE}} placeholders are the real file name with its extension, for example UX-001-plan-picker.png.
+Remove these instructions and the REPEAT and ONLY comments from the finished report.
+Then run scripts/check_report.py on the report folder.
+Do not link account-owned records, tokens, or personal data. Cite ledger IDs instead.
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{SITE}} UX audit</title>
+<meta name="description" content="{{ONE_LINE_SCOPE}}">
+<style>
+:root{--ink:#182d28;--muted:#52645d;--paper:#f7f6f0;--line:#d8dfd5;--green:#205343;--amber:#8c4c10;--red:#963d30}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}a{color:var(--green);text-underline-offset:4px}a:hover{text-decoration-thickness:2px}a:focus-visible,summary:focus-visible{outline:3px solid #bc741b;outline-offset:5px}aside{position:fixed;width:236px;height:100vh;padding:38px 26px;border-right:1px solid var(--line);background:#efefe7;overflow:auto}aside strong{font-size:20px}aside p{font-size:13px;color:var(--muted)}nav a{display:block;padding:9px 0;font-size:14px}main{max-width:1440px;margin-left:236px;padding:46px clamp(24px,5vw,76px) 90px}.eyebrow{font:700 12px/1.4 system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}h1{font-size:clamp(34px,4.4vw,64px);line-height:1.08;letter-spacing:-.045em;max-width:950px;margin:18px 0 24px}h2{font-size:30px;line-height:1.2;letter-spacing:-.025em;margin:0 0 24px}h3{font-size:23px;line-height:1.3;margin:12px 0 18px}p{margin:0 0 18px}header>p{max-width:830px;font-size:21px}.note{font-size:15px;color:var(--muted)}section{padding-block:64px;border-top:1px solid var(--line);margin-top:36px}header{padding-bottom:16px}.intro-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:28px 0}.flow,.first-look{padding:26px;background:#fff;border:1px solid var(--line);border-radius:8px}.flow h3{font-size:23px;margin:8px 0 14px}.steps{font-size:15px}.steps li{margin:6px 0}.pill{display:inline-block;border-radius:4px;padding:3px 9px;background:#e4eee7;color:#204836;font-size:12px;font-weight:700}.pill.blocker,.pill.high,.pill.fail{background:#f6e5df;color:var(--red)}.pill.medium{background:#f5ead3;color:var(--amber)}.pill.low{background:#e7ece8;color:var(--muted)}.first-look{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}.first-look dt{font-size:13px;font-weight:750;color:var(--muted);margin-top:16px}.first-look dd{margin:3px 0 0}.finding{padding:36px 0;border-top:1px solid var(--line);scroll-margin-top:30px}.finding:first-of-type{border-top:0}.finding-head{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted)}.finding-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:32px}.finding dl{margin:22px 0 0}.finding dt{font-size:13px;font-weight:750;color:var(--muted);margin-top:18px}.finding dd{margin:3px 0 0;font-size:15px}figure{margin:0}figure a{display:block}figure img{width:100%;display:block;border:1px solid #bdc8bf;border-radius:6px;background:#fff}figure.mobile img{max-width:310px;max-height:650px;object-fit:contain;object-position:top}figcaption{font-size:13px;color:var(--muted);margin:10px 0 20px}details{margin:18px 0;padding:16px 20px;background:#fff;border:1px solid var(--line);border-radius:6px}summary{cursor:pointer;font-weight:650}details>div{padding-top:20px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}th,td{padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#e9eee6}.callout{border-left:4px solid var(--green);padding:18px 24px;background:#eaf0e8;margin:26px 0}.callout p:last-child{margin:0}.evidence-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.evidence-grid img{max-height:390px;object-fit:contain;object-position:top;background:white}.concept{background:#fff;border:1px solid #ccd7cf;border-radius:10px;padding:26px;max-width:720px}.concept .option{padding:15px;border:1px solid #c0d0c5;border-radius:6px;margin:12px 0}.concept .option small{display:block;color:var(--muted)}.concept .primary{background:var(--green);color:white;display:inline-block;padding:11px 23px;border-radius:6px}.concept .status{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:18px;font-size:14px}ul,ol{padding-left:22px}li{margin:8px 0}footer{font-size:14px;color:var(--muted);padding-top:36px}code{overflow-wrap:anywhere}
+@media(max-width:1000px){aside{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:20px 24px}aside p{margin:3px 0}nav{display:flex;gap:18px;flex-wrap:wrap}main{margin:0;padding:30px 24px 60px}.finding-grid,.first-look{grid-template-columns:1fr}}@media(max-width:620px){.intro-grid,.evidence-grid{grid-template-columns:1fr}header>p{font-size:18px}section{padding-block:40px}h2{font-size:26px}.finding{padding-block:28px}.flow,.first-look{padding:20px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{aside{display:none}main{margin:0;padding:0}details,.finding{break-inside:avoid}a{color:inherit}}
+</style></head><body>
+<aside><strong>{{SITE}} / UX audit</strong><p>{{LENS}} · {{DEPTH}} · {{DATE}}</p>
+<nav aria-label="Report sections"><a href="#result">Result</a><a href="#quick-wins">Quick wins</a><a href="#first-look">First impression</a><a href="#since">Since last report</a><a href="#flows">What was tested</a><a href="#findings">{{N}} findings</a><a href="#pwa">Installed app</a><a href="#suggestions">Ideas to test</a><a href="#evidence">Screenshot trail</a><a href="#side-effects">Side effects</a><a href="#coverage">Coverage and limits</a></nav>
+<p>Private report.</p><a href="report.md" download>Download full report</a></aside>
+<main>
+
+<header id="result"><div class="eyebrow">{{LENS}} audit / {{TARGET_AND_ENVIRONMENT}}</div>
+<h1>{{PLAIN_VERDICT_IN_ONE_OR_TWO_SHORT_SENTENCES}}</h1>
+<p>{{WHAT_WAS_TRIED_AND_WHAT_HAPPENED_IN_3_TO_4_SENTENCES}}</p>
+<div class="callout"><p><strong>Fix this first.</strong> {{BEST_FIRST_FIX}}</p></div>
+<p class="note">{{N}} findings · {{COUNT_BY_SEVERITY}} · {{CAPTURE_COUNT}} captures. {{ONE_LINE_COVERAGE_RESULT}}</p></header>
+
+<section id="quick-wins"><div class="eyebrow">Start here</div><h2>Quick wins</h2>
+<p>Sorted by severity, then smallest effort.</p>
+<div class="table-wrap"><table><thead><tr><th>Finding</th><th>Severity</th><th>Effort</th><th>Smallest fix</th></tr></thead><tbody>
+<!-- REPEAT per finding -->
+<tr><td><a href="#UX-001">UX-001</a> {{SHORT_TITLE}}</td><td><span class="pill {{severity-class}}">{{SEVERITY}}</span></td><td>{{Small / Medium / Large}}</td><td>{{ONE_LINE_FIX}}</td></tr>
+</tbody></table></div></section>
+
+<!-- VISITOR ONLY -->
+<section id="first-look"><div class="eyebrow">First five seconds, before any click</div><h2>First impression</h2>
+<div class="first-look"><dl>
+<dt>What is this?</dt><dd>{{ANSWER_FROM_FIRST_SCREEN_ONLY}}</dd>
+<dt>Who is it for?</dt><dd>{{ANSWER}}</dd>
+<dt>What do I do next?</dt><dd>{{ANSWER}}</dd>
+<dt>Entry point</dt><dd>{{HOMEPAGE_OR_DEEP_PAGE_AND_WHY}}</dd>
+<dt>Felt speed</dt><dd>{{WHEN_USEFUL_CONTENT_APPEARED_AND_ANY_LAYOUT_JUMPS}}</dd>
+</dl><figure><a href="screenshots/{{FILE}}" target="_blank" rel="noopener"><img src="screenshots/{{FILE}}" loading="lazy" alt="{{ALT}}"></a><figcaption>{{CAPTION}}</figcaption></figure></div></section>
+
+<!-- BETA ONLY, when a prior report exists -->
+<section id="since"><div class="eyebrow">Compared with {{PRIOR_REPORT_DATE}}</div><h2>Since last report</h2>
+<div class="table-wrap"><table><thead><tr><th>Earlier finding</th><th>Now</th><th>Evidence</th></tr></thead><tbody>
+<!-- REPEAT per earlier finding; then add new findings as "New" -->
+<tr><td>{{OLD_ID}} {{TITLE}}</td><td>{{Fixed / Still there / Can't check / New}}</td><td>{{LEDGER_OR_SCREENSHOT}}</td></tr>
+</tbody></table></div></section>
+
+<section id="flows"><div class="eyebrow">What was tested</div><h2>{{FLOWS_HEADING}}</h2>
+<div class="intro-grid">
+<!-- REPEAT per tested journey -->
+<article class="flow"><span class="pill {{pass-or-fail}}">{{OUTCOME_LABEL}}</span><h3>{{NN}} / {{JOURNEY_NAME}}</h3>
+<p>{{GOAL_AND_STARTING_STATE}}</p>
+<ol class="steps">
+<!-- REPEAT 4 to 6 steps. Guess first, then what happened. Mark user-handled steps "(you)" -->
+<li>{{ACTION}}: expected {{LABEL_PREDICTION}}, got {{ACTUAL}}.</li>
+</ol>
+<p class="note">{{RESULT_AND_ANY_GATE}}</p></article>
+</div>
+<div class="evidence-grid">
+<figure><a href="screenshots/{{FILE}}" target="_blank" rel="noopener"><img src="screenshots/{{FILE}}" loading="lazy" alt="{{ALT}}"></a><figcaption>{{CAPTION}}</figcaption></figure>
+</div>
+<h3>What worked</h3><p>{{OBSERVED_STRENGTHS}}</p></section>
+
+<section id="findings"><div class="eyebrow">Ranked by likely user impact</div><h2>What got in the way</h2>
+<p>Each issue has the observed behavior, a small fix, and a retest you can see. Effort is a rough guess, not a code review.</p>
+<!-- REPEAT per finding -->
+<article class="finding" id="UX-001"><div class="finding-head"><span>UX-001</span><span class="pill {{severity-class}}">{{SEVERITY}}</span><span>{{TYPE}}</span></div>
+<h3>{{FINDING_TITLE}}</h3>
+<div class="finding-grid"><div>
+<p>{{WHAT_HAPPENED_WITH_EXACT_VISIBLE_TEXT}}</p>
+<p>{{USER_EFFECT}}</p>
+<dl><dt>Smallest useful change</dt><dd>{{FIX}}</dd>
+<dt>How to reproduce</dt><dd>{{STEPS}}</dd>
+<dt>Retest</dt><dd>{{START_STATE_ACTION_EXPECTED_RESULT}}</dd>
+<dt>Effort and confidence</dt><dd>{{EFFORT_AND_UNKNOWNS}}. {{CONFIDENCE_AND_LIMITS}}</dd></dl></div>
+<div><figure class="{{mobile-if-phone-capture}}"><a href="screenshots/{{FILE}}" target="_blank" rel="noopener"><img src="screenshots/{{FILE}}" loading="lazy" alt="{{ALT}}"></a><figcaption>{{WHAT_TO_NOTICE_IN_THIS_CAPTURE}}</figcaption></figure>
+<!-- OPTIONAL -->
+<details><summary>More evidence</summary><div><figure><a href="screenshots/{{FILE}}" target="_blank" rel="noopener"><img src="screenshots/{{FILE}}" loading="lazy" alt="{{ALT}}"></a><figcaption>{{CAPTION}}</figcaption></figure></div></details>
+</div></div></article>
+</section>
+
+<!-- PWA ONLY -->
+<section id="pwa"><div class="eyebrow">Used like an app, not a web page</div><h2>Installed app checks</h2>
+<div class="table-wrap"><table><thead><tr><th>Check</th><th>Result</th><th>Status</th><th>Evidence or limit</th></tr></thead><tbody>
+<!-- REPEAT per PWA check group -->
+<tr><td>{{CHECK_GROUP}}</td><td>{{WHAT_HAPPENED}}</td><td><span class="pill {{pass-or-fail}}">{{STATUS}}</span></td><td>{{LEDGER_ID_OR_LIMIT}}</td></tr>
+</tbody></table></div>
+<h3>Try these on a real phone</h3>
+<p class="note">The browser tool could not prove these.</p>
+<ul><!-- REPEAT --><li>{{MANUAL_CHECK}}</li></ul></section>
+
+<!-- OPTIONAL: product hypotheses, and a sketch only when it makes a fix easier to picture -->
+<section id="suggestions"><div class="eyebrow">Hypotheses, not shipped changes</div><h2>{{IDEAS_HEADING}}</h2>
+<ul><!-- REPEAT per hypothesis --><li><strong>{{PROPOSED_CHANGE}}</strong> {{OBSERVED_SIGNAL}}. To confirm: {{EVIDENCE_NEEDED}}.</li></ul>
+<!-- OPTIONAL sketch -->
+<p>{{WHAT_THE_SKETCHES_SHOW}}</p>
+<div class="concept"><div class="status">{{STATUS_LINE}}</div><h3>{{CONCEPT_TITLE}}</h3>
+<div class="option">{{OPTION}}<small>{{TRADEOFF}}</small></div>
+<span class="primary">{{PRIMARY_ACTION}}</span>
+<p class="note" style="margin-top:18px">Static sketch. These are hypotheses: {{WHAT_TO_CHECK_WITH_REAL_USERS}}</p></div></section>
+
+<section id="evidence"><div class="eyebrow">Original browser captures</div><h2>Follow the screenshot trail</h2>
+<p>Open a stage, then click any capture for full size. All captures are listed in the evidence index of the <a href="report.md">full report</a>.</p>
+<!-- REPEAT per stage -->
+<details><summary>{{STAGE_NAME}}</summary><div class="evidence-grid">
+<figure><a href="screenshots/{{FILE}}" target="_blank" rel="noopener"><img src="screenshots/{{FILE}}" loading="lazy" alt="{{ALT}}"></a><figcaption>{{NN}} {{SHORT_LABEL}}</figcaption></figure>
+</div></details></section>
+
+<!-- EVALUATION ONLY -->
+<section id="side-effects"><div class="eyebrow">What the tested actions changed behind the screen</div><h2>Hidden side effects</h2>
+<div class="table-wrap"><table><thead><tr><th>Action</th><th>Change observed</th><th>Expected</th><th>Status</th></tr></thead><tbody>
+<!-- REPEAT per side effect -->
+<tr><td>{{SIDE_ID}} {{ACTION}}</td><td>{{NETWORK_OR_BROWSER_STATE_CHANGE}}</td><td>{{EXPECTED}}</td><td>{{STATUS_OR_LIMIT}}</td></tr>
+</tbody></table></div>
+<p><a href="side-effects.md">Full side-effect log</a></p></section>
+
+<section id="coverage"><div class="eyebrow">What this report can prove</div><h2>{{COVERAGE_HEADLINE}}</h2>
+<div class="table-wrap"><table><thead><tr><th>Check result</th><th>Count</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>PASS</td><td>{{N}}</td><td>Expected behavior observed. It may still have usability friction.</td></tr>
+<tr><td>FAIL</td><td>{{N}}</td><td>{{WHAT_FAILED}}</td></tr>
+<tr><td>NOT RUN</td><td>{{N}}</td><td>{{KNOWN_GAPS}}</td></tr>
+<tr><td>EXCLUDED</td><td>{{N}}</td><td>{{GATED_OR_OUT_OF_SCOPE}}</td></tr>
+</tbody></table></div>
+<h3>Setup</h3>
+<ul><li>{{BROWSER_SESSION_USED_AND_LOGIN_STATE}}</li><li>Desktop {{VIEWPORT}}; phone {{VIEWPORT}}.</li><li>{{ROUTE_AND_ACTION_COUNTS}}</li><li>{{HANDOFF_STEPS_THE_USER_DID}}</li></ul>
+<h3>Not tested</h3>
+<ul><!-- REPEAT --><li>{{ITEM_AND_REASON}}</li></ul>
+<p><a href="report.md">Full Markdown report</a> · <a href="findings.json">Findings data</a>
+<!-- OPTIONAL: only when ledger.md was saved separately --> · <a href="ledger.md">Coverage ledger</a>
+<!-- OPTIONAL: Deep or resumable audits only --> · <a href="coverage-plan.md">Coverage plan</a> · <a href="checkpoint.md">Checkpoint</a></p>
+<div class="callout"><p><strong>Remaining risk:</strong> {{WHAT_IS_STILL_UNKNOWN}}</p></div></section>
+
+<footer>Prepared from live browser evidence on {{DATE_AND_TIMEZONE}}. Product code unchanged. Private report.</footer>
+</main></body></html>

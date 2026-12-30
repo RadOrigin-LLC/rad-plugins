@@ -1,0 +1,4 @@
+interface:
+  display_name: "Site UX Audit"
+  short_description: "Audit a site or PWA as a first-time visitor or a beta tester"
+  default_prompt: "Use $site-ux-audit to run a Quick first-time visitor audit of this website and produce the HTML report with screenshots."
